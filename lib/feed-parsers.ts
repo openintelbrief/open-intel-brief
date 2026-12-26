@@ -1,3 +1,4 @@
+import {primaryCategory,type NewsScope} from "./news-relevance.ts";
 /** Small, fail-closed parsers for fixed publisher feeds. No upstream HTML is rendered. */
 export function plain(s:string):string{
  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]*>/g," ").replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|ndash|mdash|rsquo|lsquo|rdquo|ldquo);/gi,(_,e:string)=>{
@@ -6,7 +7,7 @@ export function plain(s:string):string{
  }).replace(/\s+/g," ").trim();
 }
 export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[]};
-export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;countries?:string[]};
+export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;countries?:string[];scopeTags?:Exclude<NewsScope,"world">[]};
 export const feedSources:FeedSource[]=[
  {id:"un",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml",region:"Global",kind:"World",hosts:["news.un.org"]},
  ...[["africa","Africa"],["asia-pacific","Asia-Pacific"],["europe","Europe"],["americas","Americas"],["middle-east","Middle East"]].map(([id,region])=>({id:"un-"+id,name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/region/"+id+"/feed/rss.xml",region,kind:"World",hosts:["news.un.org"]})),
@@ -19,12 +20,7 @@ const tag=(raw:string,name:string)=>plain(raw.match(new RegExp("<"+name+"(?:\\s[
 function safeUrl(raw:string,source:FeedSource){
  try{const u=new URL(raw);if(u.protocol!=="https:"||u.username||u.password||!source.hosts.includes(u.hostname))return "";u.hash="";return u.href;}catch{return "";}
 }
-export function category(title:string,kind:string){
- if(/\b(protests?|demonstrations?|labour disputes?|labor disputes?|industrial action|walkouts?|trade unions?|workers' strikes?)\b/i.test(title))return "Civil stability";
- if(/\b(cybersecurity|cybercrime|data breach|cyber incident|cyber risk|cyber[- ]?attack\w*|ransomware|card skimming)\b/i.test(title))return "Cyber";
- if(/\b(oil|fuel|gasoline|petroleum|energy|electricity|gas prices)\b/i.test(title))return "Energy";
- return kind;
-}
+export function category(title:string,kind:string){return primaryCategory(title,kind);}
 // Headlines only. Omit violent incident details and operational/tactical material.
 export function suitableHeadline(title:string){return title.length>5&&title.length<=240&&!/\b(kill(?:s|ed|ing)?|dead|die|died|dying|deaths?|fatalit\w*|casualt\w*|injur\w*|wounded|gun\w*|shoot\w*|massacre|bomb\w*|missiles?|drones?|attack\w*|assault\w*|ambush\w*|weapon\w*|ammunition|explos\w*|troop movements?|coordinates?|targeting|airstrikes?|shelling|frontline advances?)\b/i.test(title.replace(/\b(?:cyber[- ]?attack\w*|ransomware attack\w*|card[- ]skimming attack\w*)\b/gi,"cyberincident"));}
 export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[]{

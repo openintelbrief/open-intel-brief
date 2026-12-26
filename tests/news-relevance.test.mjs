@@ -1,0 +1,40 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {newsMatchesScope,relevanceTags,primaryCategory} from "../lib/news-relevance.ts";
+import {scopeBrief,combineBriefs} from "../lib/brief.ts";
+import {reviewedIncidents} from "../lib/incident-snapshots.ts";
+const item=(title,category="World")=>({title,category});
+test("diplomatic and military stories are separated; explicit overlap is allowed",()=>{
+ const diplomacy=item("Myanmar and China announce regional talks");
+ const defence=item("Australia publishes military expenditure outlook");
+ const overlap=item("NATO summit focuses on defence policy");
+ assert.equal(newsMatchesScope(diplomacy,"geopolitical"),true);
+ assert.equal(newsMatchesScope(diplomacy,"military"),false);
+ assert.equal(newsMatchesScope(defence,"military"),true);
+ assert.equal(newsMatchesScope(defence,"geopolitical"),false);
+ assert.equal(newsMatchesScope(overlap,"military"),true);
+ assert.equal(newsMatchesScope(overlap,"geopolitical"),true);
+ assert.equal(newsMatchesScope(item("New community arts festival"),"geopolitical"),false);
+ assert.equal(primaryCategory(defence.title,"World"),"Military");
+});
+test("topic-specific news excludes unrelated global reports",()=>{
+ assert.equal(newsMatchesScope(item("US gasoline prices ease","Energy"),"hormuz"),false);
+ assert.equal(newsMatchesScope(item("Iran oil export outlook","Energy"),"hormuz"),true);
+ assert.equal(newsMatchesScope(item("Ukraine music festival"),"ukraine"),false);
+ assert.equal(newsMatchesScope(item("Ukraine peace talks resume"),"ukraine"),true);
+ assert.equal(newsMatchesScope(item("Central bank holds interest rates"),"economy"),true);
+ assert.equal(newsMatchesScope(item("Union announces industrial action"),"stability"),true);
+ assert.equal(newsMatchesScope(item("Cyber incident at retailer"),"cyber"),true);
+ assert.equal(newsMatchesScope(item("Cyber incident at retailer"),"military"),false);
+});
+test("reviewed briefing scope and retained news tags follow the same rules",()=>{
+ const rows=combineBriefs([],reviewedIncidents,Date.parse("2026-12-26T10:00:00Z"));
+ const geo=scopeBrief(rows,undefined,"geopolitical");
+ const military=scopeBrief(rows,undefined,"military");
+ assert.ok(geo.some(i=>i.id==="mm-cn-diplomacy-20261226"));
+ assert.ok(!military.some(i=>i.id==="mm-cn-diplomacy-20261226"));
+ assert.ok(military.some(i=>i.id==="drc-aid-20261224"));
+ assert.ok(!geo.some(i=>i.id==="au-fuel-20261218"));
+ const article={title:"DR Congo humanitarian situation remains strained",topic:"Geopolitics",summary:"OCHA reports conflict-related displacement."};
+ assert.equal(newsMatchesScope({title:article.title,scopeTags:relevanceTags(article)},"military"),true);
+});

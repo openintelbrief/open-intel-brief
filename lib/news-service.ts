@@ -1,3 +1,4 @@
+import {relevanceTags} from "./news-relevance";
 import {feedSources,parseNews,dedupeNews} from "./feed-parsers";
 import {editorialBriefs,fromReports} from "./brief";
 import {reviewedIncidents} from "./incident-snapshots";
@@ -13,7 +14,7 @@ export const newsFeed=unstable_cache(async()=>{
  const live=dedupeNews(results.flatMap(r=>r.items)).slice(0,300);
  const age=Date.now()-30*86400000;
  const fallback=live.length===0;
- const retained=fallback?dedupeNews([...editorialBriefs,...fromReports(reviewedIncidents)].filter(i=>Date.parse(i.date)>=age&&Date.parse(i.date)<=Date.now()).map(i=>({id:i.id,title:i.title,url:i.url,published:i.date,source:"OIB reviewed · "+i.source,region:i.countries.length===1?(byCode(i.countries[0])?.region??"Global"):"Global",category:i.topic,countries:i.countries}))).slice(0,50):live;
+ const retained=fallback?dedupeNews([...editorialBriefs,...fromReports(reviewedIncidents)].filter(i=>Date.parse(i.date)>=age&&Date.parse(i.date)<=Date.now()).map(i=>({id:i.id,title:i.title,url:i.url,published:i.date,source:"OIB reviewed · "+i.source,region:i.countries.length===1?(byCode(i.countries[0])?.region??"Global"):"Global",category:i.topic,countries:i.countries,scopeTags:relevanceTags({title:i.title,topic:i.topic,summary:i.summary,countries:i.countries})}))).slice(0,50):live;
  return {items:retained,checkedAt:new Date().toISOString(),sources:results.map(({id,ok})=>({id,ok})),refreshSeconds:300,fallback};
-},["oib-public-news-v8-fallback"],{revalidate:300});
+},["oib-public-news-v9-scoped"],{revalidate:300});
 export type NewsPayload=Awaited<ReturnType<typeof newsFeed>>;

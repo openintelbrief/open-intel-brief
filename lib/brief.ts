@@ -1,3 +1,4 @@
+import {newsMatchesScope,topicScopes} from "./news-relevance.ts";
 import {countries,byCode} from "./countries.ts";
 import {headlineMarkers} from "./location-markers.ts";
 import type {IncidentReport} from "./incident-reports.ts";
@@ -15,19 +16,19 @@ const context:Record<string,[string,string]>={
  Energy:["Supply and price reports may affect consumers and trade; a headline is not evidence of national supply levels.","Official inventory, retail prices and aggregate supply updates."],
  Economy:["Economic developments may affect household costs, business conditions and policy expectations.","Published central-bank decisions and statistical releases."],
  "Civil stability":["Reported disruption may affect service continuity or public confidence; scale is not established by a headline.","Official updates and independently corroborated developments."],
+ Military:["Strategic defence or conflict developments may affect civilian security and international relations; the headline alone does not establish consequences.","Official policy statements, public humanitarian reporting and independently corroborated developments."],
+ World:["The publisher reports a development; its significance is not established from the headline alone.","Relevant official statements and corroborating reporting."],
  Geopolitics:["This is a diplomatic or humanitarian signal; broader consequences are not established by a headline.","Official statements, multilateral reporting and corroborating sources."]
 };
 export function fromReports(items:IncidentReport[]):BriefItem[]{return items.map(r=>{const topic=topicName(r),[why,watch]=context[topic];return {id:r.id,title:r.name,summary:r.summary,why:r.mode==="reviewed"&&r.topics.includes("cyber")?r.reason:why,watch,confidence:r.status==="official-statement"||r.status==="company-confirmed"?"Source-reported · statement":r.status==="under-investigation"?"Unverified claim · investigation reported":r.mode==="reviewed"?"News-reported · reviewed":"Unreviewed headline",date:r.date,countries:r.countries,topic,source:r.sources[0]?.name??"Source",url:r.sources[0]?.url??"",reviewed:r.mode==="reviewed"};});}
-export function fromNews(items:NewsItem[]):BriefItem[]{return items.map(n=>{const topic=context[n.category]?n.category:"Geopolitics";const [why,watch]=context[topic];return {id:n.id,title:n.title,summary:"Publisher-reported headline; see the linked report for detail.",why,watch,confidence:"Unreviewed headline · source attributed",date:n.published,countries:headlineMarkers(n.title).filter(m=>m.kind==="country").flatMap(m=>{const c=countries.find(c=>c.name===m.label);return c?[c.code]:[];}),topic,source:n.source,url:n.url,reviewed:false};});}
+export function fromNews(items:NewsItem[]):BriefItem[]{return items.map(n=>{const topic=context[n.category]?n.category:"World";const [why,watch]=context[topic];return {id:n.id,title:n.title,summary:"Publisher-reported headline; see the linked report for detail.",why,watch,confidence:"Unreviewed headline · source attributed",date:n.published,countries:headlineMarkers(n.title).filter(m=>m.kind==="country").flatMap(m=>{const c=countries.find(c=>c.name===m.label);return c?[c.code]:[];}),topic,source:n.source,url:n.url,reviewed:false};});}
 export function combineBriefs(news:NewsItem[],reports:IncidentReport[],now=Date.now()){
  const used=new Set<string>();return [...editorialBriefs,...fromReports(reports),...fromNews(news)].filter(i=>{const time=Date.parse(i.date),key=i.reviewed?i.id:i.url;if(!Number.isFinite(time)||time>now||!i.url||used.has(key)||(!i.reviewed&&used.has(i.url)))return false;used.add(key);used.add(i.url);return true;}).sort((a,b)=>b.date.localeCompare(a.date));
 }
 export function scopeBrief(items:BriefItem[],code?:string,topic?:string){
  if(code)return items.filter(i=>i.countries.includes(code));
- if(!topic||topic==="geopolitical"||topic==="incidents")return items;
- if(topic==="russia-ukraine")return items.filter(i=>i.countries.some(c=>c==="RU"||c==="UA")&&i.topic!=="Cyber");
- if(topic==="iran-hormuz")return items.filter(i=>i.countries.includes("IR")||/hormuz/i.test(i.title));
- const t:Record<string,string>={cyber:"Cyber",energy:"Energy",economy:"Economy",stability:"Civil stability",military:"Geopolitics"};return items.filter(i=>i.topic===t[topic]);
+ if(!topic||topic==="incidents")return items;
+ const scope=topicScopes[topic];return scope?items.filter(i=>newsMatchesScope({title:i.title,topic:i.topic,countries:i.countries,summary:i.reviewed?i.summary:undefined},scope)):items;
 }
 export function inWindow(items:BriefItem[],days:number,now:number){return items.filter(i=>{const age=now-Date.parse(i.date);return age>=0&&age<=days*86400000;});}
 export function countryHeat(items:BriefItem[],days:number,now:number){
