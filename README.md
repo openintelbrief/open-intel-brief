@@ -91,3 +91,5 @@ No API access or paid subscription is needed for the external X search links. AP
 - Before monetising: obtain AdSense approval, configure Google's certified CMP in AdSense Privacy & messaging where applicable, disable Auto ads, create manual display ad units, then set Vercel environment variables NEXT_PUBLIC_ADS_ENABLED=true, NEXT_PUBLIC_AD_SLOT_DIRECTORY, NEXT_PUBLIC_AD_SLOT_COMPARE to actual numeric unit IDs and redeploy. Local opt-in is not the certified CMP. Avoid placing ads on sensitive conflict and incident content.
 - Vercel Analytics is opt-in; enable the project's Analytics feature in Vercel dashboard. Browser preferences are stored locally. A private contact mailbox should be provisioned before accepting sensitive correspondence.
 - Search Console: add the domain property, verify DNS at the registrar (or set GOOGLE_SITE_VERIFICATION for URL-prefix verification and redeploy); submit https://openintelbrief.com/sitemap.xml. Account-level verification requires the owner.
+
+If the public newswire returns no headlines, it displays an explicitly dated, reviewed fallback for up to 30 days. Source availability remains separately labelled.

@@ -6,7 +6,7 @@ export function plain(s:string):string{
  }).replace(/\s+/g," ").trim();
 }
 export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[]};
-export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string};
+export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;countries?:string[]};
 export const feedSources:FeedSource[]=[
  {id:"un",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml",region:"Global",kind:"World",hosts:["news.un.org"]},
  ...[["africa","Africa"],["asia-pacific","Asia-Pacific"],["europe","Europe"],["americas","Americas"],["middle-east","Middle East"]].map(([id,region])=>({id:"un-"+id,name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/region/"+id+"/feed/rss.xml",region,kind:"World",hosts:["news.un.org"]})),

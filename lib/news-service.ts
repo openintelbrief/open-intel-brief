@@ -1,4 +1,7 @@
 import {feedSources,parseNews,dedupeNews} from "./feed-parsers";
+import {editorialBriefs,fromReports} from "./brief";
+import {reviewedIncidents} from "./incident-snapshots";
+import {byCode} from "./countries";
 import {unstable_cache} from "next/cache";
 export const newsFeed=unstable_cache(async()=>{
  const results=await Promise.all(feedSources.map(async source=>{
@@ -7,6 +10,10 @@ export const newsFeed=unstable_cache(async()=>{
    return {id:source.id,ok:true,items:parseNews(body,source)};
   }catch{return {id:source.id,ok:false,items:[]};}
  }));
- return {items:dedupeNews(results.flatMap(r=>r.items)).slice(0,300),checkedAt:new Date().toISOString(),sources:results.map(({id,ok})=>({id,ok})),refreshSeconds:300};
-},["oib-public-news-v8"],{revalidate:300});
+ const live=dedupeNews(results.flatMap(r=>r.items)).slice(0,300);
+ const age=Date.now()-30*86400000;
+ const fallback=live.length===0;
+ const retained=fallback?dedupeNews([...editorialBriefs,...fromReports(reviewedIncidents)].filter(i=>Date.parse(i.date)>=age&&Date.parse(i.date)<=Date.now()).map(i=>({id:i.id,title:i.title,url:i.url,published:i.date,source:"OIB reviewed · "+i.source,region:i.countries.length===1?(byCode(i.countries[0])?.region??"Global"):"Global",category:i.topic,countries:i.countries}))).slice(0,50):live;
+ return {items:retained,checkedAt:new Date().toISOString(),sources:results.map(({id,ok})=>({id,ok})),refreshSeconds:300,fallback};
+},["oib-public-news-v8-fallback"],{revalidate:300});
 export type NewsPayload=Awaited<ReturnType<typeof newsFeed>>;
