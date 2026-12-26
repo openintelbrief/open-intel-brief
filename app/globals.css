@@ -75,3 +75,37 @@ body{background-image:repeating-linear-gradient(0deg,#7ca77505 0px,#7ca77505 1px
 .briefing{margin:0 0 18px}.briefing h2{font-size:21px}.brief-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.brief-tabs button{padding:8px 10px}.brief-tabs span{color:#b6c79e;font-size:11px;margin-left:4px}.brief-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.brief-card{padding:12px;border:1px solid #435740;background:#111b14;min-width:0}.brief-card h3{font:600 15px "DM Mono",monospace;color:#e0e5c7;margin:9px 0;overflow-wrap:anywhere}.brief-card p{font-size:12px;line-height:1.55;color:#bdc9b2;margin:7px 0}.brief-card p b{color:#dbe3c5}.brief-card .news-meta{align-items:center}.brief-confidence{display:block;color:#b3c5a4;font:11px "DM Mono",monospace;margin:9px 0}.brief-reviewed{color:#c6d6ac;border-color:#6a8051}.brief-empty{border-left:3px solid #9a9f62;padding:8px 12px;color:#c1c9b4;font-size:13px}.brief-empty p{margin-bottom:0}.live-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.live-metrics .metric-card{min-height:0}.live-metrics .metric-bottom{font-size:12px;line-height:1.5;overflow-wrap:anywhere}.heat-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:11px}.heat-legend span,.compare-legend span{display:flex;gap:5px;align-items:center}.heat-legend i,.compare-legend i{display:inline-block;width:11px;height:11px;border:1px solid #77896c;border-radius:2px}.map-country.map-selected{stroke:#f9edb7;stroke-width:2.5}.map-country:hover,.map-country:focus{stroke:#e2e8c8;stroke-width:2}.conflict-pin{cursor:pointer}.conflict-pin:focus-visible rect,.conflict-pin:hover rect{stroke:white;stroke-width:3}.map-hover{max-width:90%;font-size:11px}.compare-panel,.latest-updates{min-width:0}.compare-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compare-controls label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#c0cbb6}.compare-controls select{width:100%;min-width:0}.compare-radar{display:block;width:100%;max-width:480px;margin:10px auto;color:#c5d3b6}.compare-legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:12px}.compare-table{border-collapse:collapse;width:100%;font-size:12px;margin-top:12px;table-layout:fixed}.compare-table th,.compare-table td{padding:7px 5px;text-align:left;border-top:1px solid #40543a;overflow-wrap:anywhere}.compare-table small{display:block;color:#a6b499;font-weight:normal;font-size:10px;margin-top:3px}.compare-table th:first-child{width:48%}.metric-change{color:#b9cc9e;font:11px "DM Mono",monospace;line-height:1.5;margin:4px 0 8px}.collapsed-domain summary{font-size:13px;color:#b4c0a7;cursor:pointer}.conflict-country-link{margin:0 6px 14px 0}.policy-page{max-width:850px;line-height:1.7;overflow-wrap:anywhere}.policy-page h1{font-size:26px;margin:0 0 14px}.policy-page h2{font-size:17px;margin:20px 0 6px}.policy-page p{font-size:14px;color:#bfcab4}.policy-page a:not(.primary-link){color:#cddb99;text-decoration:underline}.footer-links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;letter-spacing:0}.footer-links a:hover,.footer-button:hover{text-decoration:underline}.footer-button{border:0;background:none;color:inherit;padding:0;font:inherit;letter-spacing:0}.privacy-banner{position:fixed;z-index:60;bottom:12px;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 24px));background:#18251b;border:1px solid #9ba875;box-shadow:0 8px 30px #0009;padding:14px;display:flex;gap:12px;flex-direction:column}.privacy-banner p{margin:6px 0;color:#bdc9b0;font-size:12px;line-height:1.5}.privacy-banner a{text-decoration:underline}.privacy-actions{display:flex;flex-wrap:wrap;gap:7px}.oib-ad{border:1px solid #40523b;background:#18231a;margin:20px 0;padding:12px;text-align:center}.oib-ad>span{color:#b2b99e;font:10px "DM Mono",monospace;text-transform:uppercase}.oib-ad ins{max-width:100%;overflow:hidden}
 @media(max-width:680px){.brief-grid{grid-template-columns:1fr}.briefing h2{font-size:18px}.brief-card p{font-size:13px}.brief-card h3{font-size:15px}.brief-tabs button{font-size:11px;padding:7px}.live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.live-metrics .metric-card:last-child{grid-column:1/-1}.privacy-actions button{flex:1;justify-content:center;font-size:11px;padding:8px}.compare-radar{max-width:100%}.footer-links{gap:10px 14px}}
 .incident-countries{color:#b6c6a6;font:11px "DM Mono",monospace;margin:5px 0}
+
+/* 0.8 — compact, disclosure-based briefings and map-first overview. */
+.briefing{margin-bottom:12px;padding:12px}
+.briefing .panel-head{margin-bottom:7px;padding-bottom:7px}
+.brief-tabs{margin:7px 0 8px;gap:5px}
+.brief-tabs button{padding:6px 8px;min-height:32px}
+.brief-asof{font:10px "DM Mono",monospace;color:#a9b69c;margin:5px 0 8px}
+.brief-grid{grid-template-columns:1fr;gap:4px}
+.brief-card{padding:0}
+.brief-headline{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;list-style:none;min-height:36px}
+.brief-headline::-webkit-details-marker{display:none}
+.brief-headline h3{font-size:13px;line-height:1.4;margin:0}
+.brief-headline:hover{background:#243326}
+.brief-headline:focus-visible{outline:2px solid #a6bb82;outline-offset:-2px}
+.brief-chevron{width:8px;height:8px;border-right:2px solid #b7c9a1;border-bottom:2px solid #b7c9a1;transform:rotate(-45deg);flex:none;margin-right:3px}
+.brief-card[open] .brief-chevron{transform:rotate(45deg)}
+.brief-expanded{padding:7px 10px 11px;border-top:1px solid #435740}
+.brief-coverage{margin-top:7px;font-size:10px;color:#a9b69c}
+.brief-coverage summary{cursor:pointer}
+.world-panel .map-tools{margin:10px 0 0}
+.world-panel .map-canvas{margin-top:0}
+.overview-map{margin-top:0}
+@media(max-width:680px){
+ .briefing{padding:10px;margin-bottom:10px}
+ .briefing .panel-head{padding-bottom:6px;margin-bottom:5px}
+ .briefing h2{font-size:18px}
+ .brief-tabs{margin:5px 0;gap:4px}
+ .brief-tabs button{font-size:10px;padding:6px;min-height:34px}
+ .brief-headline{padding:7px 9px;min-height:40px}
+ .brief-headline h3{font-size:12px;line-height:1.35}
+ .world-panel .map-tools{gap:6px}
+ .world-panel .map-tools label{width:100%;flex-wrap:nowrap;min-width:0}
+ .world-panel .map-tools select{max-width:none;width:67%;min-width:0}
+}
