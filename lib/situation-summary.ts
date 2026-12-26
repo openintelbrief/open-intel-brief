@@ -1,7 +1,7 @@
 import type {BriefItem} from "./brief.ts";
 import {reportCountries,reportGeography} from "./report-geography.ts";
 import type {EconomicResponse} from "./indicators.ts";
-export type SituationSummary={text:string;source:string;url:string;date?:string;geography?:string;basis:"Reviewed report"|"Dated context"|"Annual data"|"Coverage note"};
+export type SituationSummary={text:string;source:string;url:string;date?:string;timestamp?:string;geography?:string;basis:"Reviewed report"|"Dated context"|"Annual data"|"Coverage note"};
 const context=(text:string,source:string,url:string,date?:string):SituationSummary=>({text,source,url,date,basis:"Dated context"});
 export const conflictContext:Record<string,SituationSummary>={
  drc:context("UN reporting describes continuing conflict between Congolese government forces and the AFC/M23 movement, alongside other armed groups. Displacement, food insecurity and pressure on essential services make civilian access to assistance a key concern.","UN OCHA · DRC","https://www.unocha.org/democratic-republic-congo","2026-12-26"),
@@ -28,7 +28,7 @@ function sentence(s:string){return Array.from(new Intl.Segmenter("en",{granulari
 export function reviewedSummary(items:BriefItem[],now:number):SituationSummary|undefined{
  const sorted=items.filter(i=>i.reviewed&&i.url&&i.summary&&i.why&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-30*86400000).sort((a,b)=>b.date.localeCompare(a.date));
  const i=sorted[0];if(!i)return;
- return {text:sentence(i.summary)+" "+sentence(i.why),source:i.source,url:i.url,date:i.date.slice(0,10),basis:"Reviewed report",geography:reportGeography(i.countries,i.title)};
+ return {text:sentence(i.summary)+" "+sentence(i.why),source:i.source,url:i.url,date:i.date.slice(0,10),timestamp:i.date,basis:"Reviewed report",geography:reportGeography(i.countries,i.title)};
 }
 export function topicSummary(topic:string,items:BriefItem[],now:number):SituationSummary{
  const base=conflictContext[topic];

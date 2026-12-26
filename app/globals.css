@@ -210,3 +210,5 @@ body{background-image:repeating-linear-gradient(0deg,#7ca77505 0px,#7ca77505 1px
 
 /* Geographic subject labels remain visible even when brief headlines are collapsed. */
 .report-geography{display:block;color:#b9c99e;font:10px/1.35 "DM Mono",monospace;letter-spacing:.025em;overflow-wrap:anywhere}.brief-headline-content{min-width:0;display:grid;gap:3px}.situation-summary>.report-geography{margin-top:5px;font-size:11px}.news-row-body>.report-geography{margin:2px 0}
+
+.report-timestamp{font:10px/1.4 "DM Mono",monospace;color:#a4b49a;overflow-wrap:anywhere}.report-age{color:#d4c18a}.brief-headline-content .report-timestamp{display:block}.news-row-body .report-timestamp{display:block}.warning-row-body .report-timestamp{display:inline-block}

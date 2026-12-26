@@ -1,4 +1,5 @@
 "use client";
+import ReportTimestamp from "@/components/ReportTimestamp";
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {byCode,countryHref} from "@/lib/countries";
@@ -8,7 +9,7 @@ import type {WarningPayload} from "@/lib/warning-service";
 function WarningRow({country,items,weather=false}:{country:string;items:PublicWarning[];weather?:boolean}){
  const severity=items.some(i=>i.severity==="Extreme")?"EXTREME":"SEVERE";
  const events=[...new Set(items.map(i=>i.event))];const source=items[0];
- return <li className={severity==="EXTREME"?"warning-extreme":"warning-severe"}><span className="warning-level">{severity}</span><Link href={countryHref(country)}>{byCode(country)?.name??country}</Link><span className="warning-row-body">{weather?events.slice(0,3).join(" · ")+(events.length>3?" + "+(events.length-3)+" more":""):events.join(" · ")} <span className="warning-details">· {items.length>1?items.length+" distinct reports":source.kind==="official"?"Official warning":"GDACS advisory"}</span> <a href={source.url} target="_blank" rel="noreferrer">Source</a></span>{items.length>1&&<details className="warning-row-sources"><summary>All sources</summary><ul>{items.map(i=><li key={i.id}><a href={i.url} target="_blank" rel="noreferrer">{i.event} · {i.source}</a> · {i.kind==="official"?"Official warning":"GDACS advisory"}</li>)}</ul></details>}</li>;
+ return <li className={severity==="EXTREME"?"warning-extreme":"warning-severe"}><span className="warning-level">{severity}</span><Link href={countryHref(country)}>{byCode(country)?.name??country}</Link><span className="warning-row-body">{weather?events.slice(0,3).join(" · ")+(events.length>3?" + "+(events.length-3)+" more":""):events.join(" · ")} <span className="warning-details">· {items.length>1?items.length+" distinct reports":source.kind==="official"?"Official warning":"GDACS advisory"}</span> <ReportTimestamp date={source.issued} kind="issued"/> <a href={source.url} target="_blank" rel="noreferrer">Source</a></span>{items.length>1&&<details className="warning-row-sources"><summary>All sources</summary><ul>{items.map(i=><li key={i.id}><a href={i.url} target="_blank" rel="noreferrer">{i.event} · {i.source}</a> · {i.kind==="official"?"Official warning":"GDACS advisory"} · <ReportTimestamp date={i.issued} kind="issued"/></li>)}</ul></details>}</li>;
 }
 export default function NationalWarningBanner({country}:{country?:string}){
  const [data,setData]=useState<WarningPayload|null>(null),[lastGood,setLastGood]=useState<WarningPayload|null>(null),[failed,setFailed]=useState(false),[now,setNow]=useState(0),[open,setOpen]=useState(false);
