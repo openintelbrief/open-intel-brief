@@ -1,15 +1,19 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
+import NewsFeed from "@/components/NewsFeed";
+import CyberPulse from "@/components/CyberPulse";
+import UkraineMonitor from "@/components/UkraineMonitor";
 import TopicIntel from "@/components/TopicIntel";
 import type {Domain} from "@/lib/intel";
 const topics:Record<string,{title:string;domain:Domain;initial?:string;source?:{title:string;href:string;note:string}}>={
  geopolitical:{title:"Geopolitical monitor",domain:"military",source:{title:"UN News",href:"https://news.un.org/en/",note:"Official international developments and humanitarian reporting."}},
  military:{title:"Military monitor",domain:"military",source:{title:"SIPRI military expenditure",href:"https://www.sipri.org/databases/milex",note:"Historical aggregate spending; no live asset locations or deployment tracks."}},
  "iran-hormuz":{title:"Iran & Strait of Hormuz",domain:"energy",initial:"IR"},
+ "russia-ukraine":{title:"Russia–Ukraine war",domain:"military",initial:"UA"},
  energy:{title:"Energy & infrastructure",domain:"energy",initial:"US"},
  cyber:{title:"Cyber monitor",domain:"cyber",source:{title:"CISA cybersecurity advisories",href:"https://www.cisa.gov/news-events/cybersecurity-advisories",note:"Official public alerts and advisories; not a worldwide incident or company count."}},
  stability:{title:"Civil stability",domain:"stability",source:{title:"ILOSTAT industrial relations",href:"https://ilostat.ilo.org/topics/industrial-relations/",note:"Public labour statistics. Not a real-time public protest tracker."}},
  economy:{title:"Economic indicators",domain:"economy",source:{title:"World Bank economic indicators",href:"https://data.worldbank.org/",note:"GDP, inflation, unemployment and population history are available on each full country dashboard."}}
 };
 export function generateStaticParams(){return Object.keys(topics).map(topic=>({topic}));}
-export default async function Topic({params}:{params:Promise<{topic:string}>}){const slug=(await params).topic;const t=topics[slug];if(!t)notFound();return <><div className="hero-row"><div><h1>{t.title}</h1><p className="subtitle">Source-reported statistics and public reference material.</p></div><Link className="primary-link" href="/countries">Country directory →</Link></div>{t.source&&<div className="notice"><p><a className="text-link" href={t.source.href} target="_blank" rel="noreferrer">{t.source.title} ↗</a> · {t.source.note}</p></div>}<TopicIntel domain={t.domain} initial={t.initial} hormuzPage={slug==="iran-hormuz"}/></>;}
+export default async function Topic({params}:{params:Promise<{topic:string}>}){const slug=(await params).topic;const t=topics[slug];if(!t)notFound();if(slug==="russia-ukraine")return <UkraineMonitor/>;return <><div className="hero-row"><div><h1>{t.title}</h1><p className="subtitle">Source-reported statistics and public reference material.</p></div><Link className="primary-link" href="/countries">Country directory →</Link></div>{t.source&&<div className="notice"><p><a className="text-link" href={t.source.href} target="_blank" rel="noreferrer">{t.source.title} ↗</a> · {t.source.note}</p></div>}{slug==="cyber"&&<CyberPulse/>}{slug==="stability"&&<NewsFeed scope="stability"/>}{slug==="cyber"&&<NewsFeed scope="cyber"/>}{slug==="iran-hormuz"&&<NewsFeed scope="hormuz"/>}{slug==="geopolitical"&&<NewsFeed/>}<TopicIntel domain={t.domain} initial={t.initial} hormuzPage={slug==="iran-hormuz"}/></>;}
