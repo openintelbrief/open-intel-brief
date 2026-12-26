@@ -1,4 +1,4 @@
-import {plain,suitableHeadline,dedupeNews,type NewsItem} from "./feed-parsers.ts";
+import {plain,strategicHeadline,dedupeNews,type NewsItem} from "./feed-parsers.ts";
 import {primaryCategory,relevanceTags} from "./news-relevance.ts";
 import {mediaPublishers,sourceTypeForUrl} from "./source-types.ts";
 import {gdeltDate,publisher} from "./incident-reports.ts";
@@ -8,21 +8,26 @@ import {countries,byCode} from "./countries.ts";
 const topics='(diplomacy OR sanctions OR military OR defence OR war OR ceasefire OR election OR energy OR fuel OR oil OR inflation OR economy OR tariffs OR cybersecurity OR ransomware OR "data breach" OR protests OR shortages OR "food insecurity" OR "power outage")';
 const domains=Object.keys(mediaPublishers).map(d=>"domain:"+d).join(" OR ");
 export const mediaIndexUrl="https://api.gdeltproject.org/api/v2/doc/doc?"+new URLSearchParams({query:topics+" ("+domains+") sourcelang:english",mode:"ArtList",format:"json",maxrecords:"250",timespan:"7d",sort:"DateDesc"});
+const regionalQueries=[
+ "(Sudan OR Ethiopia OR Eritrea OR Somalia OR Congo OR Yemen OR Saudi OR Iran) (conflict OR diplomacy OR humanitarian OR sanctions OR war)",
+ "(Cuba OR Venezuela OR Haiti OR Ukraine OR Myanmar OR Taiwan OR Gaza) (conflict OR diplomacy OR humanitarian OR sanctions OR war)",
+];
+export const regionalMediaIndexUrls=regionalQueries.map(query=>"https://api.gdeltproject.org/api/v2/doc/doc?"+new URLSearchParams({query:query+" sourcelang:english",mode:"ArtList",format:"json",maxrecords:"100",timespan:"2d",sort:"DateDesc"}));
 export function parseMediaNews(raw:unknown,now=Date.now()):NewsItem[]{
  const data=raw as {articles?:unknown[]};if(!data||!Array.isArray(data.articles))throw Error("Media index did not return articles");
  const rows=data.articles.slice(0,250).flatMap(v=>{
   if(!v||typeof v!=="object")return [];
   const a=v as Record<string,unknown>,date=gdeltDate(a.seendate);
   if(typeof a.title!=="string"||typeof a.url!=="string"||!date)return [];
-  const p=publisher(a.url),title=plain(a.title),stamp=Date.parse(date);
-  if(!p||sourceTypeForUrl(p.url)!=="media"||!suitableHeadline(title)||stamp>now||stamp<now-7*86400000)return [];
-  const category=primaryCategory(title,"World"),scopeTags=relevanceTags({title,category});
+  const p=publisher(a.url),rawTitle=plain(a.title),stamp=Date.parse(date),signal=strategicHeadline(rawTitle);
+  if(!p||sourceTypeForUrl(p.url)!=="media"||!signal||stamp>now||stamp<now-7*86400000)return [];
+  const {title,category,scopeTags,countries:codes,strategic}=signal;
   // General public-interest signals stay in World, not automatically in narrower topic pages.
   if(!scopeTags.length&&!/\b(?:government|parliament|president|prime minister|governor|minister|regulator|supreme court|trade|markets?|currency|debt|taxes|public services|supply chain|shipping|migration|refugees?|humanitarian|disaster|earthquake|floods?|drought|wildfires?|emergency declaration|public health|power supply|infrastructure)\b/i.test(title))return [];
   if(/\b(?:horoscope|box office|celebrity|movie review|match preview|live stream|TV channel|fantasy football|football results)\b/i.test(title))return [];
-  const codes=[...new Set(headlineMarkers(title).filter(m=>m.kind==="country").flatMap(m=>{const c=countries.find(c=>c.name===m.label);return c?[c.code]:[];}))];
+  
   const regions=[...new Set(codes.map(c=>byCode(c)?.region).filter(Boolean))];
-  const item:NewsItem={id:p.url,title,url:p.url,published:date,dateType:a.dateType==="published"?"published":"indexed",source:p.name,sourceType:"media",region:regions.length===1?regions[0]!:"Global",category,countries:codes,scopeTags};
+  const item:NewsItem={id:p.url,title,url:p.url,published:date,dateType:a.dateType==="published"?"published":"indexed",source:p.name,sourceType:"media",region:regions.length===1?regions[0]!:"Global",category,countries:codes,scopeTags,strategic};
   return [item];
  });
  return dedupeNews(rows);

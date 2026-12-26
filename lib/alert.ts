@@ -19,6 +19,9 @@ export type AlertEvidence={id:string;domain:Domain;level:Level;countryLevel?:Lev
 type Rating={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string};
 // Explicit editorial assessments of existing reviewed OIB evidence. No headline-keyword scores.
 const ratings:Rating[]=[
+ {id:"sd-et-tensions-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed reporting describes regional spillover concerns and disputed allegations, not established Ethiopia–Sudan interstate war."},
+ {id:"yemen-saudi-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed reporting describes renewed hostilities and humanitarian pressure with regional consequences."},
+ {id:"us-cuba-tensions-20261224",domain:"geopolitics",level:2,countryLevel:2,reason:"Diplomatic tension and reported speculation require monitoring; no confirmed decision to attack."},
  {id:"sudan-aid-20261224",domain:"geopolitics",level:3,countryLevel:3,reason:"Documented humanitarian pressure from regional conflict; not evidence of a global systemic emergency."},
  {id:"drc-aid-20261224",domain:"geopolitics",level:3,countryLevel:3,reason:"Conflict-related civilian displacement and essential service needs remain significant."},
  {id:"mm-cn-diplomacy-20261226",domain:"geopolitics",level:2,reason:"Diplomatic developments warrant monitoring; no settlement or escalation established."},
@@ -31,7 +34,7 @@ const ratings:Rating[]=[
 ];
 export function getAlertEvidence():AlertEvidence[]{
  const b=[...editorialBriefs,...fromReports(reviewedIncidents)];
- const rows=ratings.flatMap(r=>{const i=b.find(i=>i.id===r.id&&i.reviewed);return i?[{...r,title:i.title,date:i.date,source:i.source,url:i.url,countries:i.countries,reviewed:true}]:[];});
+ const rows=ratings.flatMap(r=>{const i=b.find(i=>i.id===r.id&&i.reviewed);return i?[{...r,title:i.title,date:i.date,source:i.source,url:i.url,countries:i.countries,reviewed:true,...(i.id==="us-cuba-tensions-20261224"?{sourceType:"media" as const}:{})}]:[];});
  // Published cyber consequence ratings are organisation-level, not systemic national/global ratings.
  // Explicitly reviewed, established impacts may contribute at most level 2 globally / 3 locally.
  for(const r of reviewedIncidents){

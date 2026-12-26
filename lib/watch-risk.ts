@@ -7,7 +7,9 @@ type Watch={id:string;label:string;href:string;group:"conflicts"|"topics";countr
 const conflictIds:Record<string,string[]>={
  "russia-ukraine":["ocha-national-UA-20261223"],
  "iran-hormuz":["iran-oil-20261224"],
- sudan:["ocha-national-SD-20261223","sudan-aid-20261224"],
+ sudan:["ocha-national-SD-20261223","sudan-aid-20261224","sd-et-tensions-20261226"],
+ "sudan-ethiopia":["sd-et-tensions-20261226"],
+ yemen:["yemen-saudi-20261226"],
  myanmar:["myanmar-context-20261226","mm-cn-diplomacy-20261226"],
  gaza:["ocha-national-PS-20261223"],
  drc:["drc-aid-20261224"]
@@ -15,10 +17,11 @@ const conflictIds:Record<string,string[]>={
 const shortNames:Record<string,string>={"iran-hormuz":"Iran / Strait of Hormuz",gaza:"Israel / Palestine",drc:"DR Congo conflict"};
 export const riskWatches:Watch[]=[
  ...conflicts.map(c=>({id:c.slug,label:shortNames[c.slug]??c.name,href:c.href,group:"conflicts" as const,country:c.code,ids:conflictIds[c.slug],national:true})),
+ {id:"cuba-us",label:"US–Cuba tensions",href:"/countries/cu",country:"CU",group:"conflicts",ids:["us-cuba-tensions-20261224"],national:true},
  {id:"haiti",label:"Haiti crisis",href:"/countries/ht",country:"HT",group:"conflicts",ids:["ocha-national-HT-20261223"],national:true},
  {id:"afghanistan",label:"Afghanistan crisis",href:"/countries/af",country:"AF",group:"conflicts",ids:["ocha-national-AF-20261223"],national:true},
  {id:"geopolitics",label:"Geopolitical tensions",href:"/topics/geopolitical",group:"topics",domains:["geopolitics"]},
- {id:"military",label:"Military & conflicts",href:"/topics/military",group:"topics",ids:["ocha-national-UA-20261223","ocha-national-SD-20261223","ocha-national-PS-20261223","drc-aid-20261224","myanmar-context-20261226"],national:true},
+ {id:"military",label:"Military & conflicts",href:"/topics/military",group:"topics",ids:["ocha-national-UA-20261223","ocha-national-SD-20261223","ocha-national-PS-20261223","drc-aid-20261224","myanmar-context-20261226","yemen-saudi-20261226","sd-et-tensions-20261226"],national:true},
  {id:"energy",label:"Energy security",href:"/topics/energy",group:"topics",domains:["energy"]},
  {id:"cyber",label:"Cyber incidents",href:"/topics/cyber",group:"topics",domains:["cyber"]},
  {id:"economy",label:"Economic stability",href:"/topics/economy",group:"topics",domains:["economy"]},

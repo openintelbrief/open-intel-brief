@@ -18,7 +18,8 @@ test("Curated media index validates direct publisher URLs, dates, relevance, and
  a("Ukraine missile attack","https://www.reuters.com/g"),
  a("UN humanitarian crisis update","https://news.un.org/h")
  ]},now);
- assert.equal(rows.length,3);
+ assert.equal(rows.length,4);
+ assert.ok(rows.some(r=>r.strategic&&r.countries.includes("UA")&&!r.title.includes("missile")));
  assert.ok(rows.every(r=>r.sourceType==="media"&&r.dateType==="indexed"));
  assert.deepEqual(rows[0].countries,["AU"]);
  assert.ok(newsMatchesScope(rows.find(r=>r.source==="BBC News"),"geopolitical"));
