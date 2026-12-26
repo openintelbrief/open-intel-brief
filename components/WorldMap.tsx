@@ -10,7 +10,20 @@ const width=960,height=510;
 const projection=geoNaturalEarth1().fitExtent([[12,12],[width-12,height-12]],{type:"Sphere"});
 const path=geoPath(projection);
 const geo=feature(atlas as unknown as Topology,atlas.objects.countries as unknown as GeometryCollection<{name:string}>);
-const shapes=geo.features.map(f=>({id:String(f.id??f.properties?.name),country:byNumeric(f.id),name:String(f.properties?.name??""),d:path(f)??"",center:path.centroid(f),area:path.area(f)}));
+const parts=geo.features.map((f,i)=>({id:String(f.id??f.properties?.name??i),country:byNumeric(f.id),name:String(f.properties?.name??""),d:path(f)??"",center:path.centroid(f),area:path.area(f)}));
+// Natural Earth can contain multiple geometries with the same ISO ID (e.g. Australia).
+// Merge their paths into one accessible country target and use the largest part for zoom.
+const grouped=new Map<string,typeof parts[number]>();
+for(const [i,p] of parts.entries()){
+  const key=p.country?.code??"other-"+i;
+  const current=grouped.get(key);
+  if(!current)grouped.set(key,{...p,id:key});
+  else {
+    const largest=p.area>current.area?p:current;
+    grouped.set(key,{...largest,id:key,d:current.d+" "+p.d,area:current.area+p.area});
+  }
+}
+const shapes=Array.from(grouped.values());
 const small=shapes.filter(s=>s.country&&s.area<20&&Number.isFinite(s.center[0]));
 const tv=projection([179.2,-8.5])!;
 export default function WorldMap(){
