@@ -1,3 +1,11 @@
+import Briefing from "@/components/Briefing";
+import LatestUpdates from "@/components/LatestUpdates";
+import {briefingData} from "@/lib/brief-service";
+import {scopeBrief} from "@/lib/brief";
+import {economicSnapshot} from "@/lib/economic-snapshot";
+import {intelSnapshot} from "@/lib/intel-snapshot";
+import {conflicts} from "@/lib/conflicts";
+export const dynamic="force-dynamic";
 import type {Metadata} from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -6,8 +14,8 @@ import CountryIntelDashboard from "@/components/CountryIntelDashboard";
 import NewsFeed from "@/components/NewsFeed";
 import EconomicDashboard from "@/components/EconomicDashboard";
 export function generateStaticParams(){return countries.map(c=>({code:c.code.toLowerCase()}));}
-export async function generateMetadata({params}:{params:Promise<{code:string}>}):Promise<Metadata>{const c=byCode((await params).code);return {title:c?c.name+" intelligence dashboard":"Country not found"};}
+export async function generateMetadata({params}:{params:Promise<{code:string}>}):Promise<Metadata>{const c=byCode((await params).code);return {title:c?c.name+" intelligence dashboard":"Country not found",alternates:c?{canonical:"/countries/"+c.code.toLowerCase()}:undefined,description:c?c.name+" country intelligence: recent public-source briefings, cyber incidents, economic indicators, energy security and civil stability.":undefined};}
 export default async function CountryPage({params}:{params:Promise<{code:string}>}) {
- const c=byCode((await params).code);if(!c)notFound();
- return <><Link href="/countries" className="text-link">← Country directory</Link><div className="hero-row country-hero"><div><h1>{c.name}</h1><p className="subtitle">{c.region} · ISO country code {c.code}</p></div><span className="country-code large-code">{c.code}</span></div><EconomicDashboard code={c.code}/><CountryIntelDashboard code={c.code}/><div className="country-news"><NewsFeed country={c.code} compact/></div></>;
+ const c=byCode((await params).code);if(!c)notFound();const d=await briefingData();const items=scopeBrief(d.items,c.code);
+ return <><Link href="/countries" className="text-link">← Country directory</Link><div className="hero-row country-hero"><div><h1>{c.name}</h1><p className="subtitle">{c.region} · ISO country code {c.code}</p></div><span className="country-code large-code">{c.code}</span></div><Briefing items={items} asOf={d.asOf} place={c.name} available={d.available}/>{conflicts.filter(w=>(w.countries as readonly string[]).includes(c.code)).map(w=><Link className="primary-link conflict-country-link" key={w.slug} href={w.href}>{w.name} · conflict watch</Link>)}<EconomicDashboard code={c.code} initialData={economicSnapshot(c.code)}/><CountryIntelDashboard code={c.code} initialMetrics={intelSnapshot(c.code)} initialIncidents={d.incidents}/><LatestUpdates items={items}/><div className="country-news"><NewsFeed country={c.code} compact initialData={d.news}/></div></>;
 }

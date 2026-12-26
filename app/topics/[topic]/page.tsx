@@ -1,3 +1,12 @@
+import type {Metadata} from "next";
+import Briefing from "@/components/Briefing";
+import LatestUpdates from "@/components/LatestUpdates";
+import IncidentDesk from "@/components/IncidentDesk";
+import {briefingData} from "@/lib/brief-service";
+import {scopeBrief} from "@/lib/brief";
+import {economicSnapshot} from "@/lib/economic-snapshot";
+import {intelSnapshot} from "@/lib/intel-snapshot";
+export const dynamic="force-dynamic";
 import OIBGlobe from "@/components/OIBGlobe";
 import Link from "next/link";
 import {notFound} from "next/navigation";
@@ -17,4 +26,5 @@ const topics:Record<string,{title:string;domain:Domain;initial?:string;source?:{
  economy:{title:"Economic indicators",domain:"economy",source:{title:"World Bank economic indicators",href:"https://data.worldbank.org/",note:"GDP, inflation, unemployment and population history are available on each full country dashboard."}}
 };
 export function generateStaticParams(){return Object.keys(topics).map(topic=>({topic}));}
-export default async function Topic({params}:{params:Promise<{topic:string}>}){const slug=(await params).topic;const t=topics[slug];if(!t)notFound();if(slug==="russia-ukraine")return <UkraineMonitor/>;return <><div className="hero-row"><div><h1>{t.title}</h1><p className="subtitle">Source-reported statistics and public reference material.</p></div><Link className="primary-link" href="/countries">Country directory <OIBGlobe/></Link></div>{t.source&&<div className="notice"><p><a className="text-link" href={t.source.href} target="_blank" rel="noreferrer">{t.source.title} <OIBGlobe/></a> · {t.source.note}</p></div>}{slug==="cyber"&&<CyberPulse/>}{slug==="stability"&&<NewsFeed scope="stability"/>}{slug==="cyber"&&<NewsFeed scope="cyber"/>}{slug==="iran-hormuz"&&<NewsFeed scope="hormuz"/>}{slug==="geopolitical"&&<NewsFeed/>}<TopicIntel domain={t.domain} initial={t.initial} hormuzPage={slug==="iran-hormuz"}/></>;}
+export async function generateMetadata({params}:{params:Promise<{topic:string}>}):Promise<Metadata>{const t=topics[(await params).topic];return {title:t?.title??"Topic",description:t?t.title+" · public-source intelligence briefings, dated observations, and source-attributed developments.":undefined};}
+export default async function Topic({params}:{params:Promise<{topic:string}>}){const slug=(await params).topic;const t=topics[slug];if(!t)notFound();const d=await briefingData(),items=scopeBrief(d.items,undefined,slug);const brief=<Briefing items={items} place={t.title} asOf={d.asOf} available={d.available}/>;if(slug==="russia-ukraine")return <>{brief}<UkraineMonitor initialNews={d.news} initialUA={economicSnapshot("UA")} initialRU={economicSnapshot("RU")} intelUA={intelSnapshot("UA")} intelRU={intelSnapshot("RU")}/><LatestUpdates items={items}/></>;return <><div className="hero-row"><div><h1>{t.title}</h1><p className="subtitle">Source-reported statistics and public reference material.</p></div><Link className="primary-link" href="/countries">Country directory <OIBGlobe/></Link></div>{brief}{t.source&&<div className="notice"><p><a className="text-link" href={t.source.href} target="_blank" rel="noreferrer">{t.source.title} <OIBGlobe/></a> · {t.source.note}</p></div>}{slug==="cyber"&&<><IncidentDesk domain="cyber" initialData={d.incidents}/><CyberPulse/></>}{slug==="stability"&&<NewsFeed scope="stability" initialData={d.news}/>}{slug==="cyber"&&<NewsFeed scope="cyber" initialData={d.news}/>}{slug==="iran-hormuz"&&<NewsFeed scope="hormuz" initialData={d.news}/>}{slug==="geopolitical"&&<NewsFeed initialData={d.news}/>}<TopicIntel domain={t.domain} initial={t.initial} hormuzPage={slug==="iran-hormuz"} initialMetrics={intelSnapshot(t.initial??"AU")} hideIncidents={slug==="cyber"}/><LatestUpdates items={items}/></>;}

@@ -1,0 +1,11 @@
+import type {Metadata} from "next";
+import {notFound} from "next/navigation";
+import Link from "next/link";
+import {conflicts} from "@/lib/conflicts";
+import {briefingData} from "@/lib/brief-service";
+import LatestUpdates from "@/components/LatestUpdates";
+import Briefing from "@/components/Briefing";
+import {byCode,countryHref} from "@/lib/countries";
+export const dynamic="force-dynamic";
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const c=conflicts.find(c=>c.slug===slug);return {title:c?.name??"Conflict monitor",description:c?"Public-source "+c.name+" humanitarian and diplomatic developments, source links and country profiles.":undefined};}
+export default async function ConflictPage({params}:{params:Promise<{slug:string}>}){const slug=(await params).slug;const c=conflicts.find(c=>c.slug===slug&&c.href.startsWith("/conflicts"));if(!c)notFound();const d=await briefingData();const codes:readonly string[]=c.countries;const items=d.items.filter(i=>i.countries.some(v=>codes.includes(v)));return <><div className="hero-row"><div><h1>{c.name}</h1><p className="subtitle">Strategic public reporting and humanitarian context</p></div></div><Briefing items={items} asOf={d.asOf} place={c.name} available={d.available}/><section className="panel"><h2>Country profiles &amp; primary sources</h2><div className="quick-links">{c.countries.map(code=><Link key={code} href={countryHref(code)}>{byCode(code)?.name??code}</Link>)}</div><p><a className="text-link" href={c.url} target="_blank" rel="noreferrer">{c.source}</a></p><p className="source-note">This is a regional watch, not a battlefield map. It does not provide current tactical locations or estimate casualties. See dated source material for the humanitarian situation.</p></section><LatestUpdates items={items}/></>;}

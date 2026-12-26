@@ -23,8 +23,8 @@ async function bulkMetadata(){
  const good=parts.filter((p):p is PromiseFulfilledResult<IncidentReport[]>=>p.status==='fulfilled');if(!good.length)throw Error('GKG archives unavailable');return good.flatMap(p=>p.value);
 }
 async function indexedSearch(){
- const query='(cyberattack OR "cyber attack" OR "data breach" OR ransomware OR "grocery shortage" OR "supermarket shortage" OR "empty shelves" OR "fuel shortage") ('+Object.keys(publishers).slice(0,16).map(d=>'domainis:'+d).join(' OR ')+')';
- const url='https://api.gdeltproject.org/api/v2/doc/doc?'+new URLSearchParams({query,mode:'ArtList',format:'json',maxrecords:'250',timespan:'7d',sort:'DateDesc'});
+ const query='(cyberattack OR "cyber attack" OR "data breach" OR ransomware OR "grocery shortage" OR "supermarket shortage" OR "empty shelves" OR "fuel shortage") ('+['reuters.com','apnews.com','bbc.com','dw.com','france24.com','channelnewsasia.com','japantimes.co.jp','thehindu.com','news24.com','cbc.ca','rnz.co.nz','abc.net.au','aljazeera.com','sbs.com.au','news.un.org','straitstimes.com'].map(d=>'domainis:'+d).join(' OR ')+')';
+ const url='https://api.gdeltproject.org/api/v2/doc/doc?'+new URLSearchParams({query,mode:'ArtList',format:'json',maxrecords:'250',timespan:'30d',sort:'DateDesc'});
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(6500)});return parseGdeltDoc(JSON.parse((await boundedResponse(r,2_000_000)).toString('utf8')));
 }
 async function officialNews(){
@@ -36,4 +36,4 @@ export const incidentFeed=unstable_cache(async()=>{
  const tasks=[['GDELT news search',indexedSearch],['GDELT latest news index',bulkMetadata],['UN News public feeds',officialNews]] as const;
  const results=await Promise.all(tasks.map(async ([name,run])=>{try{return {name,ok:true,items:await run()};}catch{return {name,ok:false,items:[] as IncidentReport[]};}}));
  return {items:mergeReports(reviewedIncidents,results.flatMap(r=>r.items)),sources:results.map(({name,ok,items})=>({name,ok,articles:items.length})),checkedAt:new Date().toISOString(),refreshSeconds:900};
-},['oib-incident-feed-0.7.0'],{revalidate:900});
+},['oib-incident-feed-0.8.0'],{revalidate:900});
