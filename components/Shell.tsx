@@ -15,6 +15,7 @@ export const nav = [
   {label:"Country comparison",href:"/compare",icon:TrendingUp},
   {label:"Geopolitical",href:"/topics/geopolitical",icon:Globe2},
   {label:"Military monitor",href:"/topics/military",icon:Crosshair},
+  {label:"Surface combatants",href:"/naval",icon:Ship},
   {label:"Iran & Hormuz",href:"/topics/iran-hormuz",icon:Ship},
   {label:"Russia–Ukraine war",href:"/topics/russia-ukraine",icon:Crosshair},
   {label:"Energy & infrastructure",href:"/topics/energy",icon:Zap},

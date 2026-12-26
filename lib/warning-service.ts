@@ -20,5 +20,5 @@ async function readSource(s:WarningSource){
 }
 export const publicWarnings=unstable_cache(async()=>{
  const results=await Promise.all(warningSources.map(readSource));return {checkedAt:new Date().toISOString(),refreshSeconds:120,sources:results.map(({items,...s})=>s),items:uniqueWarnings(results.flatMap(r=>r.items))};
-},["oib-national-public-warnings-v1"],{revalidate:120});
+},["oib-national-public-warnings-v2"],{revalidate:120});
 export type WarningPayload=Awaited<ReturnType<typeof publicWarnings>>;
