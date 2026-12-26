@@ -109,3 +109,29 @@ body{background-image:repeating-linear-gradient(0deg,#7ca77505 0px,#7ca77505 1px
  .world-panel .map-tools label{width:100%;flex-wrap:nowrap;min-width:0}
  .world-panel .map-tools select{max-width:none;width:67%;min-width:0}
 }
+
+/* OIB alert assessment & animated globe insignia */
+.alert-header{flex:none;display:flex;flex-direction:column;gap:3px;min-width:110px;padding:6px 9px;border:1px solid #526344;border-radius:3px;background:#101911;color:#b6c1a9;font-family:"DM Mono",monospace;text-decoration:none;line-height:1.1}
+.alert-header:hover{border-color:#a6ba80;background:#1e2b1d}
+.alert-header-label{font-size:8px;letter-spacing:1px}
+.alert-header-main{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.alert-dot{display:block;width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.alert-header-word{font-size:10px}
+.alert-header-scale{display:flex;gap:3px;height:3px}.alert-header-scale i{flex:1;border-radius:1px}
+.alert-header-country{font-size:9px;letter-spacing:.4px}
+.alert-assessment{margin:12px 0}.alert-assessment-value{font:700 clamp(22px,4vw,38px) "DM Mono",monospace;margin:15px 0}
+.alert-assessment p,.alert-methodology p{line-height:1.6}.alert-assessment h3,.alert-methodology h3{margin:18px 0 8px}
+.alert-wide-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0}.alert-wide-scale>div{border:1px solid;padding:8px 1px;text-align:center;min-width:0}.alert-wide-scale b,.alert-wide-scale small{display:block}.alert-wide-scale small{font-size:clamp(8px,1.8vw,11px);overflow-wrap:anywhere}
+.alert-domain-evidence{border-top:1px solid #46543b;padding:10px 0}.alert-domain-evidence summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.alert-domain-evidence summary span:before{content:"▸ ";color:#a6ba80}.alert-domain-evidence[open] summary span:before{content:"▾ "}.alert-evidence-row{padding:9px 12px;margin-top:7px;background:#101911;border-left:2px solid #526344}.alert-evidence-row p{margin:6px 0}.alert-history{height:100px;display:flex;gap:5px;border-bottom:1px solid #65715e;align-items:end}.alert-history>div{display:flex;align-items:end;height:100%;flex:1}.alert-history i{width:100%;display:block}.alert-history-dates{display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:#aab49b}
+.alert-level-list,.alert-domain-list{margin:10px 0}.alert-level-list>div,.alert-domain-list>div{display:flex;gap:12px;border-top:1px solid #46543b;padding:9px 0}.alert-level-list b{min-width:108px}.alert-domain-list>div{justify-content:space-between}
+.oib-mark-blink{transform-box:view-box;transform-origin:50% 50%;animation:oib-blink 14s infinite}
+.oib-mark-wordmark{animation:oib-wordmark 14s infinite}
+.oib-mark-eye{animation:oib-eye 14s infinite}
+.oib-mark-iris{animation:oib-scan 14s infinite}
+@keyframes oib-blink{0%,36%,39%,62%,65%,100%{transform:scaleY(1)}37.4%,63.4%{transform:scaleY(.08)}}
+@keyframes oib-wordmark{0%,37%,64%,100%{opacity:1}38%,63%{opacity:0}}
+@keyframes oib-eye{0%,37%,64%,100%{opacity:0}38%,63%{opacity:1}}
+@keyframes oib-scan{0%,39%,63%,100%{transform:translateX(0)}45%,49%{transform:translateX(-43px)}55%,58%{transform:translateX(43px)}}
+@media(prefers-reduced-motion:reduce){.oib-mark-blink,.oib-mark-wordmark,.oib-mark-eye,.oib-mark-iris{animation:none!important}.oib-mark-eye{opacity:0}}
+@media(max-width:850px){.topbar .breadcrumb{display:none}.topbar .global-search{margin-left:auto}.topbar .global-search .searchbox{width:clamp(72px,25vw,135px)}.alert-header{min-width:76px;padding:5px 6px}.alert-header-word{display:none}.alert-header-label{font-size:7px;letter-spacing:.3px}.alert-header-main{font-size:12px}}
+@media(max-width:680px){.header-brand .oib-brand-mark{width:64px}.topbar{height:auto;min-height:57px;padding:4px 8px;gap:5px}.topbar .global-search .searchbox{padding:7px 5px}.topbar .global-search .searchbox svg{flex:none;width:13px}.topbar .global-search .searchbox input{font-size:10px}.alert-header-country{font-size:8px}.alert-level-list>div{gap:8px}.alert-level-list b{min-width:85px}}
