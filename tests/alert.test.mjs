@@ -28,3 +28,14 @@ test("CAL cannot inherit global scores and history remains dated and reconstruct
  assert.ok(getAlertEvidence().every(e=>e.reviewed&&e.url&&e.reason));
  assert.equal(getAlertEvidence().some(e=>e.id==="us-navient-20261224"),false);
 });
+
+test("every one of the 195 directory countries has an independent CAL or explicitly unrated result",async()=>{
+ const {countryAlertDirectory,countryAlertSummary}=await import("../lib/country-alerts.ts");
+ const directory=countryAlertDirectory(now);
+ assert.equal(Object.keys(directory).length,195);
+ assert.equal(directory.AU.level,null);
+ assert.ok(directory.AU.coverage>0);
+ assert.equal(directory.AU.strongest,3);
+ assert.equal(countryAlertSummary(calculateAlert([],now,"AU")).strongest,null);
+ assert.equal(countryAlertSummary(calculateAlert(all(2),now,"AU")).level,2);
+});

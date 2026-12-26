@@ -135,3 +135,17 @@ body{background-image:repeating-linear-gradient(0deg,#7ca77505 0px,#7ca77505 1px
 @media(prefers-reduced-motion:reduce){.oib-mark-blink,.oib-mark-wordmark,.oib-mark-eye,.oib-mark-iris{animation:none!important}.oib-mark-eye{opacity:0}}
 @media(max-width:850px){.topbar .breadcrumb{display:none}.topbar .global-search{margin-left:auto}.topbar .global-search .searchbox{width:clamp(72px,25vw,135px)}.alert-header{min-width:76px;padding:5px 6px}.alert-header-word{display:none}.alert-header-label{font-size:7px;letter-spacing:.3px}.alert-header-main{font-size:12px}}
 @media(max-width:680px){.header-brand .oib-brand-mark{width:64px}.topbar{height:auto;min-height:57px;padding:4px 8px;gap:5px}.topbar .global-search .searchbox{padding:7px 5px}.topbar .global-search .searchbox svg{flex:none;width:13px}.topbar .global-search .searchbox input{font-size:10px}.alert-header-country{font-size:8px}.alert-level-list>div{gap:8px}.alert-level-list b{min-width:85px}}
+
+/* Compact per-country alert tile */
+.country-alert-card{display:block;margin:0 0 12px;padding:12px 16px;max-width:none;border-color:#526344;cursor:pointer}
+.country-alert-card:hover{border-color:#a6ba80;background:#1d2a1e}
+.cal-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cal-eyebrow{font:10px "DM Mono",monospace;letter-spacing:1px;color:#a6b49b}
+.cal-value{font:700 24px "DM Mono",monospace;line-height:1.3;color:#b8c3ac}.cal-value span{font-size:15px;font-weight:500}
+.cal-card-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:9px;max-width:440px}
+.cal-card-scale span{border:1px solid;text-align:center;font:600 10px "DM Mono",monospace;padding:2px;border-radius:2px}
+.cal-card-meta{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;color:#acb89f;font-size:11px;margin-top:7px}
+.cal-card-signal{font-size:11px;color:#cbd1b6;line-height:1.45;margin:6px 0 0}
+.directory-cal{font:10px "DM Mono",monospace!important;line-height:1.4;overflow-wrap:anywhere}
+#country-alert{scroll-margin-top:75px}
+@media(max-width:680px){.country-alert-card{padding:10px 12px}.cal-value{font-size:22px}.cal-value span{font-size:14px}.cal-card-top .text-link{font-size:11px}}

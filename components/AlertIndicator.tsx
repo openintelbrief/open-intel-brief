@@ -15,10 +15,11 @@ export default function AlertIndicator({country}:{country?:string}){
  const global=data?.global,local=data?.country?.country===country?data?.country:null;
  const level=alertLevels.find(l=>l.level===global?.level);
  const localLevel=alertLevels.find(l=>l.level===local?.level);
- return <Link className="alert-header" href={"/alerts"+(country?"?country="+country.toLowerCase():"")} aria-label={"Global alert level: "+(level?level.level+" "+level.label:"not assessed")+(country?"; country alert: "+(localLevel?localLevel.level+" "+localLevel.label:"not assessed"):"")}>
-  <span className="alert-header-label">GLOBAL ALERT</span>
-  <span className="alert-header-main" style={{color:level?.color}}><span className="alert-dot" aria-hidden="true"/>GAL {level?.level??"—"} <span className="alert-header-word">{level?.label??"Unrated"}</span></span>
-  <span className="alert-header-scale" aria-hidden="true">{alertLevels.map(l=><i key={l.level} style={{background:l.color,opacity:l.level===level?.level?1:.24}}/>)}</span>
-  {country&&<span className="alert-header-country" style={{color:localLevel?.color}}>CAL {localLevel?.level??"—"}</span>}
+ const primary=country?localLevel:level;
+ return <Link className="alert-header" href={"/alerts"+(country?"?country="+country.toLowerCase()+"#country-alert":"")} aria-label={"Global alert level: "+(level?level.level+" "+level.label:"not assessed")+(country?"; country alert: "+(localLevel?localLevel.level+" "+localLevel.label:"not assessed"):"")}>
+  <span className="alert-header-label">{country?"COUNTRY ALERT":"GLOBAL ALERT"}</span>
+  <span className="alert-header-main" style={{color:primary?.color}}><span className="alert-dot" aria-hidden="true"/>{country?"CAL":"GAL"} {primary?.level??"—"} <span className="alert-header-word">{primary?.label??"Unrated"}</span></span>
+  <span className="alert-header-scale" aria-hidden="true">{alertLevels.map(l=><i key={l.level} style={{background:l.color,opacity:l.level===primary?.level?1:.24}}/>)}</span>
+  {country&&<span className="alert-header-country" style={{color:level?.color}}>GAL {level?.level??"—"}</span>}
  </Link>;
 }
