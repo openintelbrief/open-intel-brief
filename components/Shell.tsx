@@ -7,7 +7,7 @@ import OIBMark from "@/components/OIBMark";
 import OIBGlobe from "@/components/OIBGlobe";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, LayoutDashboard, Crosshair, Zap, ShieldAlert, TrendingUp, Menu, X, Search, Users, Ship, Map } from "lucide-react";
+import { Globe2, LayoutDashboard, Crosshair, Zap, ShieldAlert, TrendingUp, Menu, X, Search, Users, Ship, Map, Archive } from "lucide-react";
 import { searchCountries,countryHref,byCode } from "@/lib/countries";
 export const nav = [
   {label:"Global overview",href:"/",icon:LayoutDashboard},
@@ -20,6 +20,7 @@ export const nav = [
   {label:"Russia–Ukraine war",href:"/topics/russia-ukraine",icon:Crosshair},
   {label:"Energy & infrastructure",href:"/topics/energy",icon:Zap},
   {label:"Incident reports",href:"/incidents",icon:ShieldAlert},
+  {label:"Intelligence archive",href:"/archive",icon:Archive},
   {label:"Cyber monitor",href:"/topics/cyber",icon:ShieldAlert},
   {label:"Civil stability",href:"/topics/stability",icon:Users},
   {label:"Economic indicators",href:"/topics/economy",icon:TrendingUp}

@@ -93,3 +93,18 @@ No API access or paid subscription is needed for the external X search links. AP
 - Search Console: add the domain property, verify DNS at the registrar (or set GOOGLE_SITE_VERIFICATION for URL-prefix verification and redeploy); submit https://openintelbrief.com/sitemap.xml. Account-level verification requires the owner.
 
 If the public newswire returns no headlines, it displays an explicitly dated, reviewed fallback for up to 30 days. Source availability remains separately labelled.
+
+### Persistent intelligence archive
+
+The `/archive` page filters source reports by country/topic/date/keyword and groups conservatively similar reports on the current result page. It has an explicitly labelled current-feed preview when permanent storage is unavailable. The archive uses PostgreSQL via the Neon HTTP driver.
+
+**Activate storage (one-time):**
+
+1. Create a Neon PostgreSQL project (use the free tier if suitable; review quotas and any usage charges first).
+2. In the Neon console, choose Connect and copy the password-bearing PostgreSQL connection string for the new database. Keep it secret.
+3. In the existing OIB Vercel project, open Settings → Environment Variables. Add `OIB_DATABASE_URL` with the Neon connection string, Production scope. If absent, also add `CRON_SECRET` with a securely generated random secret; don't use a public value. Vercel Cron sends it as a bearer token. Do not commit these variables or expose them via a NEXT_PUBLIC_ prefix.
+4. Redeploy the latest main commit. The existing five-minute `/api/news-refresh` cron automatically initialises tables and ingests data. Check `/archive` for Connected and last recorded collection. Future automatic report collection is separate from editorial review and does not alter GAL/NAL.
+
+The first collection backfills currently available feed metadata and checked-in reviewed reports only. It cannot recreate missing historical data. Each canonical article URL is stored once, with first-collected and periodic last-seen timestamps. Source titles/strategic labels and metadata only; no article text or raw XML. Storage remains subject to provider quotas, availability and publisher policies. Review database usage after activation; continuous five-minute polling may exceed a free tier and is not a promise of unlimited free storage.
+
+Local testing: `npm test` includes an embedded PostgreSQL engine (PGlite) exercising schema and upsert without production credentials.
