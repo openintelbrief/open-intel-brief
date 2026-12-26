@@ -6,5 +6,5 @@ export async function briefingData(){
  const news=n.status==="fulfilled"?n.value:undefined,incidents=r.status==="fulfilled"?r.value:undefined;
  const asOf=new Date().toISOString();
  const {reviewedIncidents}=await import("./incident-snapshots");
- return {asOf,news,incidents,available:!!(news?.sources.some(s=>s.ok)||incidents?.sources.some(s=>s.ok)),items:combineBriefs(news?.fallback?[]:news?.items??[],incidents?.items??reviewedIncidents,Date.parse(asOf))};
+ return {asOf,news,incidents,available:!!(news?.sources.some(s=>s.ok)||incidents?.sources.some(s=>s.ok)),items:combineBriefs(news?.items.filter(i=>i.dateType!=="reviewed")??[],incidents?.items??reviewedIncidents,Date.parse(asOf))};
 }

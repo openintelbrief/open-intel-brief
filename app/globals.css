@@ -171,3 +171,5 @@ body{background-image:repeating-linear-gradient(0deg,#7ca77505 0px,#7ca77505 1px
 .metric-strip-expanded .history-table{margin:8px 0}.metric-strip-expanded .indicator-meta{margin:0 0 8px}
 @media(max-width:680px){.economic-grid,.intel-grid{grid-template-columns:1fr;gap:5px}.metric-strip-summary{grid-template-columns:minmax(0,1fr) minmax(76px,30%) 10px;gap:8px;padding:8px 9px;min-height:63px}.metric-strip .indicator-value,.metric-strip .intel-number{font-size:19px}.metric-strip-title{font-size:12px}.metric-strip-preview .status{font-size:8px}.metric-strip-expanded{padding:10px}.metric-strip-expanded .mini-economic-chart,.metric-strip-expanded .intel-chart{height:110px}}
 @media(prefers-reduced-motion:reduce){.metric-strip-chevron{transition:none}}
+
+.news-source-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.news-source-tabs button{font-size:11px;flex:1 1 auto;padding:7px 9px;white-space:normal}.news-source-tabs button:focus-visible{outline:2px solid #c6d6a2;outline-offset:2px}.news-panel .source-note a{text-decoration:underline;color:#c5d5af}@media(max-width:680px){.news-source-tabs button{min-height:40px}}

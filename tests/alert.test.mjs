@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {calculateAlert,alertDomains,alertSnapshot,getAlertEvidence} from "../lib/alert.ts";
 const now=Date.parse("2026-12-26T10:00:00Z");
-const all=(level=3)=>alertDomains.map(d=>({id:d.id,domain:d.id,level,reason:"Fixture",date:"2026-12-25T00:00:00Z",title:d.label,source:"Fixture",url:"https://example.test",countries:["AU"],reviewed:true}));
+const all=(level=3)=>alertDomains.map(d=>({id:d.id,domain:d.id,level,reason:"Fixture",date:"2026-12-25T00:00:00Z",title:d.label,source:"Fixture",url:"https://example.test",countries:["AU"],reviewed:true,sourceType:"official"}));
 test("GAL requires sufficient eligible reviewed weighted coverage, never treats absent data as normal",()=>{
  assert.equal(calculateAlert([],now).level,null);
  assert.equal(calculateAlert(all().slice(0,3),now).coverage,65);
@@ -62,4 +62,20 @@ test("NAL severe crisis override needs explicit reviewed national systemic evide
  assert.notEqual(calculateAlert([crisis,...all(1).slice(1)],now).level,5);
  assert.equal(calculateAlert([{...crisis,systemicApproved:false}],now,"AU").level,3);
  assert.equal(calculateAlert([{...crisis,baseline:true,observationPeriod:"2025",level:3,countryLevel:3}],now,"AU").override,null);
+});
+
+test("Reviewed media contributes 60% relative domain weight; duplicate coverage and unreviewed headlines cannot increase influence",()=>{
+ const primary=all(2);
+ const report={...primary[0],id:"media-review",level:3,sourceType:"media"};
+ const data=[report,...primary.slice(1)];
+ const result=calculateAlert(data,now,"AU");
+ assert.equal(result.domains[0].sourceWeight,.6);
+ assert.equal(result.coverage,100);assert.equal(result.effectiveRecentCoverage,88);
+ assert.equal(result.score,2.2);
+ assert.equal(calculateAlert([...data,{...report,id:"duplicate"}],now,"AU").score,result.score);
+ assert.equal(calculateAlert([...data,{...report,id:"unreviewed",level:5,reviewed:false}],now,"AU").score,result.score);
+ const mediaOnly=calculateAlert([{...report,level:5,countryLevel:5,systemicApproved:true,nationalOverride:5}],now,"AU");
+ assert.equal(mediaOnly.level,3);assert.equal(mediaOnly.override,null);assert.equal(mediaOnly.effectiveRecentCoverage,18);
+ assert.match(mediaOnly.confidence,/Very low/);
+ assert.equal(calculateAlert([{...report,level:2},primary[0]],now,"AU").domains[0].sourceWeight,1);
 });

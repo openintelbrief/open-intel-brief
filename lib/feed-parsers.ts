@@ -1,3 +1,4 @@
+import type {SourceType} from "./source-types.ts";
 import {primaryCategory,type NewsScope} from "./news-relevance.ts";
 /** Small, fail-closed parsers for fixed publisher feeds. No upstream HTML is rendered. */
 export function plain(s:string):string{
@@ -7,7 +8,7 @@ export function plain(s:string):string{
  }).replace(/\s+/g," ").trim();
 }
 export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[]};
-export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;countries?:string[];scopeTags?:Exclude<NewsScope,"world">[]};
+export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;sourceType?:SourceType;dateType?:"published"|"indexed"|"reviewed";countries?:string[];scopeTags?:Exclude<NewsScope,"world">[]};
 export const feedSources:FeedSource[]=[
  {id:"un",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml",region:"Global",kind:"World",hosts:["news.un.org"]},
  ...[["africa","Africa"],["asia-pacific","Asia-Pacific"],["europe","Europe"],["americas","Americas"],["middle-east","Middle East"]].map(([id,region])=>({id:"un-"+id,name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/region/"+id+"/feed/rss.xml",region,kind:"World",hosts:["news.un.org"]})),
@@ -35,10 +36,10 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[
   }
   url=safeUrl(url,source);const stamp=Date.parse(tag(raw,"pubDate")||tag(raw,"published")||tag(raw,"updated"));
   if(!url||!Number.isFinite(stamp)||stamp>now+86400000||stamp<now-45*86400000)return [];
-  return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,region:source.region,category:category(title,source.kind)}];
+  return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:"official",dateType:"published",region:source.region,category:category(title,source.kind)}];
  });
 }
-export function dedupeNews(items:NewsItem[]){const seen=new Set<string>();return [...items].sort((a,b)=>b.published.localeCompare(a.published)||(Number(a.region==="Global")-Number(b.region==="Global"))).filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(k))return false;seen.add(k);return true;});}
+export function dedupeNews(items:NewsItem[]){const seen=new Set<string>(),urls=new Set<string>();return [...items].sort((a,b)=>b.published.localeCompare(a.published)||(Number(a.region==="Global")-Number(b.region==="Global"))).filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(k)||urls.has(i.url))return false;seen.add(k);urls.add(i.url);return true;});}
 export function parseKev(raw:unknown,now=Date.now()){
  if(!raw||typeof raw!=="object")throw Error("Malformed catalogue");
  const o=raw as {dateReleased?:unknown;count?:unknown;vulnerabilities?:unknown};

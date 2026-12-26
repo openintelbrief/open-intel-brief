@@ -1,6 +1,8 @@
 import {inflateRawSync} from 'node:zlib';
 import {unstable_cache} from 'next/cache';
 import {parseGdeltDoc,parseGkg,publishers,metadataReport,mergeReports,type IncidentReport} from './incident-reports';
+import {parseMediaGkg} from './media-news';
+import {dedupeNews} from './feed-parsers';
 import {reviewedIncidents} from './incident-snapshots';
 import {feedSources,parseNews} from './feed-parsers';
 const gkgRoot='https://data.gdeltproject.org/gdeltv2/';
@@ -14,14 +16,15 @@ export function extractGkg(buf:Buffer,name:string){
  const raw=inflateRawSync(buf.subarray(start,start+compressed),{maxOutputLength:maxRaw});if(raw.length!==size)throw Error('Incomplete GKG archive');return raw.toString('utf8');
 }
 async function boundedResponse(r:Response,limit:number){if(!r.ok||Number(r.headers.get('content-length')??'0')>limit)throw Error('Source unavailable or over limit');const reader=r.body?.getReader();if(!reader)throw Error('No source body');let length=0;const parts:Uint8Array[]=[];while(true){const {done,value}=await reader.read();if(done)break;if(value){length+=value.length;if(length>limit){await reader.cancel();throw Error('Source over limit');}parts.push(value);}}return Buffer.concat(parts,length);}
-async function bulkMetadata(){
+export const bulkNewsIndex=unstable_cache(async()=>{
  const r=await fetch(gkgRoot+'lastupdate.txt',{cache:'no-store',signal:AbortSignal.timeout(6000)});const manifest=(await boundedResponse(r,20000)).toString('utf8');const m=manifest.match(/\b(\d{14})\.gkg\.csv\.zip\b/);if(!m)throw Error('No current GKG file');
  const d=m[1],latest=Date.parse(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+'T'+d.slice(8,10)+':'+d.slice(10,12)+':'+d.slice(12,14)+'Z');if(!Number.isFinite(latest)||latest>Date.now()+3600000||latest<Date.now()-86400000)throw Error('GKG manifest stale');
  // Two completed 15-minute batches: small shared fetch, no per-country fanout.
  const names=[0,1].map(i=>new Date(latest-i*15*60000).toISOString().replace(/[-:T]/g,'').slice(0,14)+'.gkg.csv');
- const parts=await Promise.allSettled(names.map(async name=>{const response=await fetch(gkgRoot+name+'.zip',{cache:'no-store',signal:AbortSignal.timeout(9000)});return parseGkg(extractGkg(await boundedResponse(response,maxZip),name));}));
- const good=parts.filter((p):p is PromiseFulfilledResult<IncidentReport[]>=>p.status==='fulfilled');if(!good.length)throw Error('GKG archives unavailable');return good.flatMap(p=>p.value);
-}
+ const parts=await Promise.allSettled(names.map(async name=>{const response=await fetch(gkgRoot+name+'.zip',{cache:'no-store',signal:AbortSignal.timeout(9000)});const raw=extractGkg(await boundedResponse(response,maxZip),name);return {incidents:parseGkg(raw),news:parseMediaGkg(raw)};}));
+ const good=parts.flatMap(p=>p.status==="fulfilled"?[p.value]:[]);if(!good.length)throw Error('GKG archives unavailable');return {incidents:good.flatMap(p=>p.incidents),news:dedupeNews(good.flatMap(p=>p.news)).slice(0,250)};
+},["oib-shared-gkg-v1"],{revalidate:300});
+async function bulkMetadata(){return (await bulkNewsIndex()).incidents;}
 async function indexedSearch(){
  const query='(cyberattack OR "cyber attack" OR "data breach" OR ransomware OR "grocery shortage" OR "supermarket shortage" OR "empty shelves" OR "fuel shortage") ('+['reuters.com','apnews.com','bbc.com','dw.com','france24.com','channelnewsasia.com','japantimes.co.jp','thehindu.com','news24.com','cbc.ca','rnz.co.nz','abc.net.au','aljazeera.com','sbs.com.au','news.un.org','straitstimes.com'].map(d=>'domainis:'+d).join(' OR ')+')';
  const url='https://api.gdeltproject.org/api/v2/doc/doc?'+new URLSearchParams({query,mode:'ArtList',format:'json',maxrecords:'250',timespan:'30d',sort:'DateDesc'});
