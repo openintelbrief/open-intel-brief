@@ -13,6 +13,11 @@ export const wbMetrics=[
  {id:"VC.IHR.PSRC.P5",title:"Intentional homicide rate",domain:"stability",unit:"per 100,000 people",note:"A historical crime indicator, not a total count of crimes."},
  {id:"SN.ITK.DEFC.ZS",title:"Prevalence of undernourishment",domain:"stability",unit:"% of population",note:"Food-security context, not grocery stockouts. Estimates may have a reporting floor."},
  {id:"MS.MIL.XPND.GD.ZS",title:"Military expenditure",domain:"military",unit:"% of GDP",note:"SIPRI via World Bank; annual historical spending, not operational activity."},
+ {id:"EG.ELC.ACCS.ZS",title:"Electricity access",domain:"energy",unit:"% of population",note:"Annual access to electricity; not a measure of current blackouts."},
+ {id:"IT.NET.SECR.P6",title:"Secure internet servers",domain:"cyber",unit:"per million people",note:"Netcraft / World Bank: public digital infrastructure indicator, not an attack count or security rating."},
+ {id:"IT.NET.USER.ZS",title:"Internet usage",domain:"cyber",unit:"% of population",note:"ITU / World Bank: digital exposure context, not cyber incidents."},
+ {id:"SN.ITK.MSFI.ZS",title:"Moderate or severe food insecurity",domain:"stability",unit:"% of population",note:"FAO survey-based annual prevalence; not an inventory or grocery shortage count."},
+ {id:"MS.MIL.TOTL.P1",title:"Armed forces personnel",domain:"military",unit:"people",note:"Historical aggregate IISS / World Bank estimates, not current deployed personnel or asset locations."},
 ] as const;
 const sourceOnly=(id:string,title:string,domain:Domain,source:string,href:string,note:string):IntelMetric=>({id,title,domain,source,href,note,points:[],unit:"",state:"unavailable",mode:"source-only"});
 export function gaps(code:string):IntelMetric[]{
@@ -29,7 +34,7 @@ export function gaps(code:string):IntelMetric[]{
  ];
 }
 export function wbMetric(meta:typeof wbMetrics[number],code:string,points:Point[],error=false):IntelMetric{
- return {...meta,source:meta.domain==="military"?"World Bank / SIPRI":"World Bank – WDI",href:"https://data.worldbank.org/indicator/"+meta.id+"?locations="+code,points,state:error?"error":points.length?"reported":"unavailable",mode:"automatic"};
+ return {...meta,source:meta.id==="MS.MIL.XPND.GD.ZS"?"World Bank / SIPRI":meta.id==="MS.MIL.TOTL.P1"?"World Bank / IISS":"World Bank – WDI",href:"https://data.worldbank.org/indicator/"+meta.id+"?locations="+code,points,state:error?"error":points.length?"reported":"unavailable",mode:"automatic"};
 }
 export function mergeMetrics(base:IntelMetric[],overrides:IntelMetric[]){return [...base.map(m=>overrides.find(o=>o.id===m.id)??m),...overrides.filter(o=>!base.some(m=>m.id===o.id))];}
 export const number=(v:number)=>new Intl.NumberFormat("en-AU",{maximumFractionDigits:3}).format(v);

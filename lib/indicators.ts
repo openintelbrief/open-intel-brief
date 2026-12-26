@@ -6,7 +6,7 @@ export const indicators = [
   {id:"SP.POP.TOTL",name:"Population",unit:"People",format:"number"}
 ] as const;
 export type Observation={year:number;value:number;status:string};
-export type Series={id:string;points:Observation[];state:"available"|"no-data"|"error"};
+export type Series={id:string;points:Observation[];state:"available"|"no-data"|"error";snapshot?:string;source?:string;href?:string};
 export type EconomicResponse={country:string;retrievedAt:string;series:Series[]};
 export function formatValue(value:number,format:string) {
   if(format==="percent") return new Intl.NumberFormat("en",{maximumFractionDigits:2}).format(value)+"%";

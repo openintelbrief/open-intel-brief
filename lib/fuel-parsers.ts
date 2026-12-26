@@ -52,7 +52,8 @@ export function parseEia(html:string,kind:"stocks"|"price"):IntelMetric{
 }
 export function overlayLive(base:IntelMetric[], live:IntelMetric[]){
  const output=[...base];
- for(const m of live){const i=output.findIndex(v=>v.id===m.id);if(i<0){output.push(m);continue;}const old=output[i];if(m.state!=="reported"||!m.points.length)continue;
+ for(const m of live){const i=output.findIndex(v=>v.id===m.id);if(i<0){output.push(m);continue;}const old=output[i];if(m.state!=="reported"||!m.points.length){if(!old.points.length)output[i]=m;continue;}
+  if(!old.points.length||old.unit!==m.unit||old.title!==m.title){output[i]=m;continue;}
   const oldLatest=old.points.at(-1)?.period,newLatest=m.points.at(-1)?.period;
   if(oldLatest&&newLatest&&/^\d{4}-\d{2}-\d{2}$/.test(oldLatest)&&newLatest<oldLatest)continue;
   const history=new Map(old.points.map(p=>[p.period,p]));for(const p of m.points)history.set(p.period,p);
