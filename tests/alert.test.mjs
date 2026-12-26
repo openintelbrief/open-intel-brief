@@ -37,7 +37,7 @@ test("every one of the 195 directory countries has an independent NAL or explici
  assert.ok(directory.AU.coverage>0);
  assert.equal(directory.AU.strongest,3);
  assert.ok(Object.values(directory).filter(x=>x.level!==null).length>=190);
- assert.equal(directory.VA.level,null);
+ assert.ok(directory.VA.level>=1 && directory.VA.level<=3);assert.equal(directory.VA.baselineOnly,true);
  assert.equal(directory.UA.level,4);assert.equal(directory.SD.level,4);assert.equal(directory.HT.level,4);assert.equal(directory.PS.level,4);
  assert.equal(countryAlertSummary(calculateAlert([],now,"AU")).strongest,null);
  assert.equal(countryAlertSummary(calculateAlert(all(2),now,"AU")).level,2);

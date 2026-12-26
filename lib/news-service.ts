@@ -35,6 +35,6 @@ export const collectNews=unstable_cache(async()=>{
  const retained=dedupeNews([...live.filter(i=>!dated.some(d=>d.url===i.url)),...dated]);
 
  return {archiveCandidates,items:retained,checkedAt:new Date().toISOString(),sources:results.map(({id,ok})=>({id,ok})),refreshSeconds:300,fallback,media:{ok:mediaResult.ok||directResults.some(s=>s.ok),articles:dedupeNews([...directItems,...indexItems]).length,publishers:new Set([...directItems,...indexItems].map(i=>i.source)).size,direct:{ok:directResults.filter(s=>s.ok).length,total:directResults.length,articles:directItems.length},indexSources:{doc:docs.some(d=>d.ok),bulk:bulk.ok}},official:{ok:officialResults.filter(s=>s.ok).length,total:officialResults.length,articles:officialResults.reduce((n,s)=>n+s.items.length,0)}};
-},["oib-public-news-v13-archive-candidates"],{revalidate:300});
+},["oib-public-news-v14-maritime-policy"],{revalidate:300});
 export async function newsFeed(){const {archiveCandidates:_,...publicData}=await collectNews();return publicData;}
 export type NewsPayload=Awaited<ReturnType<typeof newsFeed>>;
