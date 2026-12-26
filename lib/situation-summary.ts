@@ -30,6 +30,12 @@ export function reviewedSummary(items:BriefItem[],now:number):SituationSummary|u
  const i=sorted[0];if(!i)return;
  return {text:sentence(i.summary)+" "+sentence(i.why),source:i.source,url:i.url,date:i.date.slice(0,10),timestamp:i.date,basis:"Reviewed report",geography:reportGeography(i.countries,i.title)};
 }
+export function globalDevelopments(items:BriefItem[],now:number):BriefItem[]{
+ const recent=items.filter(i=>i.reviewed&&i.url&&i.summary&&i.why&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000).sort((a,b)=>b.date.localeCompare(a.date));
+ const picked:BriefItem[]=[];const seen=new Set<string>();
+ for(const item of recent){if(item.countries.some(c=>seen.has(c)))continue;picked.push(item);item.countries.forEach(c=>seen.add(c));if(picked.length===3)break;}
+ return picked;
+}
 export function topicSummary(topic:string,items:BriefItem[],now:number):SituationSummary{
  const base=conflictContext[topic];
  if(base){
@@ -44,7 +50,7 @@ export function topicSummary(topic:string,items:BriefItem[],now:number):Situatio
  const recent=reviewedSummary(relevant,now);
  const fallback=topicFallback[topic]??topicFallback.global;
  const coverage=week.length?("Connected sources indexed "+week.length+" relevant report"+(week.length===1?"":"s")+(places.size?" mentioning "+places.size+" countr"+(places.size===1?"y":"ies"):"")+" over the past seven days; this is reporting coverage, not an event count."):"No matching primary-topic reports in the past seven days; this reflects coverage, not the absence of events.";
- if(recent)return {...recent,basis:"Coverage note",geography:"Worldwide overview · Example: "+recent.geography,text:coverage+" Latest reviewed example ("+recent.geography+"): "+sentence(recent.text)};
+ if(recent)return {...recent,basis:"Coverage note",geography:"Worldwide · "+recent.geography,text:coverage+" "+recent.geography+": "+recent.text};
  return {...fallback,basis:"Coverage note",geography:"Worldwide overview",text:coverage+" "+sentence(fallback.text)};
 }
 export function countrySummary(code:string,name:string,items:BriefItem[],data:EconomicResponse,now:number):SituationSummary{

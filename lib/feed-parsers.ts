@@ -10,7 +10,7 @@ export function plain(s:string):string{
  }).replace(/\s+/g," ").trim();
 }
 export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[];sourceType?:SourceType};
-export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;sourceType?:SourceType;dateType?:"published"|"indexed"|"reviewed";countries?:string[];scopeTags?:Exclude<NewsScope,"world">[];strategic?:boolean;maritimePolicy?:boolean};
+export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;sourceType?:SourceType;dateType?:"published"|"indexed"|"reviewed";countries?:string[];scopeTags?:Exclude<NewsScope,"world">[];strategic?:boolean;maritimePolicy?:boolean;maritimeSecurity?:boolean};
 export const feedSources:FeedSource[]=[
  {id:"un",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml",region:"Global",kind:"World",hosts:["news.un.org"]},
  ...[["africa","Africa"],["asia-pacific","Asia-Pacific"],["europe","Europe"],["americas","Americas"],["middle-east","Middle East"]].map(([id,region])=>({id:"un-"+id,name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/region/"+id+"/feed/rss.xml",region,kind:"World",hosts:["news.un.org"]})),
@@ -38,11 +38,14 @@ export function headlineCountryCodes(title:string){return [...new Set(headlineMa
 export function broadRegion(codes:string[],fallback:string){const regions=[...new Set(codes.map(c=>byCode(c)?.region).filter(Boolean))];return regions.length===1?regions[0]!:fallback;}
 // Keep strategic awareness of sensitive conflict reporting without republishing casualty,
 // weapon, exact incident or current military movement details. These are source-linked leads.
-export function strategicHeadline(title:string):{title:string;countries:string[];category:string;scopeTags:Exclude<NewsScope,"world">[];strategic:boolean;maritimePolicy?:boolean}|null{
+export function strategicHeadline(title:string):{title:string;countries:string[];category:string;scopeTags:Exclude<NewsScope,"world">[];strategic:boolean;maritimePolicy?:boolean;maritimeSecurity?:boolean}|null{
  const codes=headlineCountryCodes(title);
  // Select only high-level maritime policy/industrial reporting, not current ship movements.
  const maritimePolicy=/\b(?:naval|navy|maritime|shipbuilding)\b/i.test(title)&&/\b(?:procurement|shipbuilding|budget|legislation|contract|industrial policy|treaty|policy reform|funding|export agreement)\b/i.test(title)&&! /\b(?:deploy\w*|port visits?|arriv\w*|depart\w*|spotted|position\w*|sail\w*|patrol\w*|exercise\w*|drill\w*|operat\w*|locations?|route\w*|strike\w*|attack\w*|missiles?|drones?|warships?|carrier|frigate|destroyer|submarine|USS|HMS|INS|HMAS)\b/i.test(title);
  if(maritimePolicy&&codes.length){const label="Maritime policy / procurement report · "+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");return {title:label,countries:codes,category:"Military",scopeTags:["military","geopolitical"],strategic:true,maritimePolicy:true};}
+ // Regional maritime security and commercial disruption only; no platforms, tracks or precise sightings.
+ const maritimeSecurity=/\b(?:maritime|shipping|commercial shipping|merchant shipping|shipping lanes|strait of hormuz|red sea|suez canal)\b/i.test(title)&&/\b(?:security|trade|disruption\w*|piracy|insurance|sanctions|shipping costs?|navigation rights|access restrictions)\b/i.test(title)&&suitableHeadline(title)&&!/\b(?:deploy\w*|port visits?|arriv\w*|depart\w*|spotted|position\w*|sail\w*|patrol\w*|exercise\w*|drill\w*|operat\w*|locations?|route\w*|vessels?|ships?|coordinates)\b/i.test(title);
+ if(maritimeSecurity&&codes.length){const label="Maritime security / trade report · "+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");return {title:label,countries:codes,category:"Military",scopeTags:["military","geopolitical"],strategic:true,maritimeSecurity:true};}
  const violent=/\b(?:airstrikes?|strikes?|shelling|missiles?|drones?|attacks?|clashes?|fighting|hostilities|bombing|incursion|warships?|aircraft carriers?|submarines?|destroyers?|frigates?|military deployment|troops?|armed forces|military action|naval|USS|HMS|INS|HMAS|deployment)\b/i.test(title);
  const tactical=/\b(?:warships?|aircraft carriers?|submarines?|frigates?|destroyers?|troops?|military deployment|ship movements?|spotted|positioned|deployed|naval|USS|HMS|INS|HMAS|deployment)\b/i.test(title);
  if((!suitableHeadline(title)||tactical)&&violent&&codes.length){
@@ -78,7 +81,7 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[
   if(!url||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
   const codes=signal?.countries??headlineCountryCodes(title);
   if(source.sourceType==="media"&&!signal?.scopeTags.length&&!codes.length)return [];
-  return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:source.sourceType??"official",dateType:"published",region:source.sourceType==="media"?broadRegion(codes,source.region):source.region,category:signal?.category??category(title,source.kind),countries:codes,scopeTags:signal?.scopeTags,strategic:signal?.strategic,maritimePolicy:signal?.maritimePolicy}];
+  return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:source.sourceType??"official",dateType:"published",region:source.sourceType==="media"?broadRegion(codes,source.region):source.region,category:signal?.category??category(title,source.kind),countries:codes,scopeTags:signal?.scopeTags,strategic:signal?.strategic,maritimePolicy:signal?.maritimePolicy,maritimeSecurity:signal?.maritimeSecurity}];
  });
 }
 export function dedupeNews(items:NewsItem[]){const seen=new Set<string>(),urls=new Set<string>();return [...items].sort((a,b)=>b.published.localeCompare(a.published)||(Number(a.region==="Global")-Number(b.region==="Global"))).filter(i=>{const k=i.strategic?i.url:i.title.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(k)||urls.has(i.url))return false;seen.add(k);urls.add(i.url);return true;});}

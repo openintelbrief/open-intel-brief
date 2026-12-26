@@ -2,9 +2,11 @@ import {inflateRawSync} from 'node:zlib';
 import {unstable_cache} from 'next/cache';
 import {parseGdeltDoc,parseGkg,publishers,metadataReport,mergeReports,type IncidentReport} from './incident-reports';
 import {parseMediaGkg} from './media-news';
+import {incidentSnapshots,type IncidentSnapshot} from './archive-store';
+import {isPolicyHeadline} from './news-relevance';
 import {dedupeNews} from './feed-parsers';
 import {reviewedIncidents} from './incident-snapshots';
-import {feedSources,parseNews} from './feed-parsers';
+import {feedSources,mediaFeedSources,parseNews} from './feed-parsers';
 const gkgRoot='https://data.gdeltproject.org/gdeltv2/';
 const maxZip=4_500_000,maxRaw=24_000_000;
 export function extractGkg(buf:Buffer,name:string){
@@ -36,17 +38,31 @@ export const bulkNewsIndex=unstable_cache(async()=>{
 },["oib-shared-gkg-v2"],{revalidate:300});
 async function bulkMetadata(){return (await bulkNewsIndex()).incidents;}
 async function indexedSearch(){
- const query='(cyberattack OR "cyber attack" OR "data breach" OR ransomware OR "grocery shortage" OR "supermarket shortage" OR "empty shelves" OR "fuel shortage") ('+['reuters.com','apnews.com','bbc.com','dw.com','france24.com','channelnewsasia.com','japantimes.co.jp','thehindu.com','news24.com','cbc.ca','rnz.co.nz','abc.net.au','aljazeera.com','sbs.com.au','news.un.org','straitstimes.com'].map(d=>'domainis:'+d).join(' OR ')+')';
+ const query='(cyberattack OR "cyber attack" OR "data breach" OR ransomware OR "grocery shortage" OR "supermarket shortage" OR "empty shelves" OR "fuel shortage") sourcelang:english';
  const url='https://api.gdeltproject.org/api/v2/doc/doc?'+new URLSearchParams({query,mode:'ArtList',format:'json',maxrecords:'250',timespan:'30d',sort:'DateDesc'});
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(6500)});return parseGdeltDoc(JSON.parse((await boundedResponse(r,2_000_000)).toString('utf8')));
 }
-async function officialNews(){
- const selected=feedSources.filter(s=>s.id.startsWith('un'));
+async function incidentNews(selected:typeof feedSources){
  const result=await Promise.allSettled(selected.map(async s=>{const r=await fetch(s.url,{next:{revalidate:900},signal:AbortSignal.timeout(6500),headers:{Accept:'application/rss+xml, application/atom+xml, application/xml, text/xml, */*','User-Agent':'OpenIntelBrief/1.0 (public source reader)'}});return parseNews((await boundedResponse(r,3_000_000)).toString('utf8'),s).flatMap(i=>{const v=metadataReport(i.title,i.url,i.published,'reported');return v?[v]:[];});}));
- const good=result.filter((p):p is PromiseFulfilledResult<IncidentReport[]>=>p.status==='fulfilled');if(!good.length)throw Error('UN News unavailable');return good.flatMap(p=>p.value);
+ const good=result.filter((p):p is PromiseFulfilledResult<IncidentReport[]>=>p.status==='fulfilled');if(!good.length)throw Error('Publisher feeds unavailable');return good.flatMap(p=>p.value);
+}
+
+const lastGood=new Map<string,IncidentSnapshot>();
+async function retrySource(run:()=>Promise<IncidentReport[]>){
+ try{return await run();}catch{await new Promise(resolve=>setTimeout(resolve,500));return await run();}
 }
 export const incidentFeed=unstable_cache(async()=>{
- const tasks=[['GDELT news search',indexedSearch],['GDELT latest news index',bulkMetadata],['UN News public feeds',officialNews]] as const;
- const results=await Promise.all(tasks.map(async ([name,run])=>{try{return {name,ok:true,items:await run()};}catch{return {name,ok:false,items:[] as IncidentReport[]};}}));
- return {items:mergeReports(reviewedIncidents,results.flatMap(r=>r.items)),sources:results.map(({name,ok,items})=>({name,ok,articles:items.length})),checkedAt:new Date().toISOString(),refreshSeconds:900};
-},['oib-incident-feed-0.8.0'],{revalidate:900});
+ const tasks=[['GDELT news search',indexedSearch],['GDELT latest news index',bulkMetadata],['UN News public feeds',()=>incidentNews(feedSources.filter(s=>s.id.startsWith('un')))],['Direct newsroom RSS',()=>incidentNews(mediaFeedSources)]] as const;
+ const results=await Promise.all(tasks.map(async ([name,run])=>{try{const items=await (name.startsWith("GDELT")?retrySource(run):run());return {name,ok:true,items:items.slice(0,250),lastGoodAt:new Date().toISOString()};}catch{return {name,ok:false,items:[] as IncidentReport[],lastGoodAt:null};}}));
+ const successful=results.flatMap(r=>r.ok&&r.lastGoodAt?[{name:r.name,checkedAt:r.lastGoodAt,items:r.items}]:[]);
+ for(const s of successful)lastGood.set(s.name,s);
+ const saved=await incidentSnapshots(successful);
+ for(const s of saved){const old=lastGood.get(s.name);if(!old||s.checkedAt>old.checkedAt)lastGood.set(s.name,s);}
+ const now=Date.now(),cutoff=now-30*86400000;
+ const retained=results.map(r=>{
+  const saved=r.ok?undefined:lastGood.get(r.name),valid=saved&&Date.parse(saved.checkedAt)>=cutoff&&Date.parse(saved.checkedAt)<=now?saved:undefined;
+  const items=(valid?.items??r.items).filter(i=>Date.parse(i.date)>=cutoff&&Date.parse(i.date)<=now&&!isPolicyHeadline(i.name));
+  return {...r,items,lastGoodAt:r.lastGoodAt??valid?.checkedAt??null,retained:!r.ok&&!!valid};
+ });
+ return {items:mergeReports(reviewedIncidents,retained.flatMap(r=>r.items)),sources:retained.map(({name,ok,items,lastGoodAt,retained})=>({name,ok,articles:items.length,lastGoodAt,retained})),checkedAt:new Date().toISOString(),refreshSeconds:900};
+},['oib-incident-feed-v2-retained'],{revalidate:900});

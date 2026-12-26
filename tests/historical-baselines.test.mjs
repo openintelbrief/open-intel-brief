@@ -21,3 +21,9 @@ test("maritime policy classification excludes operational reports",()=>{
  assert.notEqual(strategicHeadline("US navy carrier deployment and procurement contract")?.maritimePolicy,true);
  assert.notEqual(strategicHeadline("US warships spotted near Cuba")?.maritimePolicy,true);
 });
+
+test("maritime security reports remain strategic and exclude vessel sightings",()=>{
+ assert.equal(strategicHeadline("Australia warns of maritime security risks to trade")?.maritimeSecurity,true);
+ assert.notEqual(strategicHeadline("US warships spotted near Cuba amid maritime security tensions")?.maritimeSecurity,true);
+ assert.notEqual(strategicHeadline("Australia naval deployment in response to maritime security risks")?.maritimeSecurity,true);
+});

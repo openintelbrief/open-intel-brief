@@ -11,7 +11,7 @@ import {newsMatchesScope,newsTitles,type NewsScope} from "@/lib/news-relevance";
 import {sourceTypeForUrl,sourceTypeLabels,mediaPublishers} from "@/lib/source-types";
 import type {NewsItem} from "@/lib/feed-parsers";
 type Payload={items:NewsItem[];checkedAt:string;sources:{id:string;ok:boolean}[];refreshSeconds:number;fallback?:boolean;media?:{ok:boolean;articles:number;publishers?:number;direct?:{ok:number;total:number;articles:number}};official?:{ok:number;total:number;articles:number}};
-const filters=["All","Africa","Americas","Asia-Pacific","Europe","Middle East","Geopolitics","Military","Energy","Economy","Civil stability","Cyber"];
+const filters=["All","Africa","Americas","Asia-Pacific","Europe","Middle East","Geopolitics","Military","Energy","Economy","Civil stability","Cyber","Policy"];
 export default function NewsFeed({scope="world",compact=false,country,initialData}:{country?:string;initialData?:Payload;scope?:NewsScope;compact?:boolean}){
  const [data,setData]=useState<Payload|null>(initialData??null),[failed,setFailed]=useState(false),[paused,setPaused]=useState(false),[filter,setFilter]=useState("All"),[sourceFilter,setSourceFilter]=useState<"all"|"official"|"media">("all"),[limit,setLimit]=useState(country?4:10),[reload,setReload]=useState(0);
  useEffect(()=>{

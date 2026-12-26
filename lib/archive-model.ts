@@ -3,7 +3,7 @@ import type {NewsItem} from "./feed-parsers.ts";
 import {sourceTypeForUrl} from "./source-types.ts";
 export type ArchiveReport=NewsItem & { firstSeen:string; lastSeen:string };
 export type ArchiveFilters={country:string;category:string;query:string;days:number;reviewed:boolean;page:number};
-export const archiveCategories=["Geopolitics","Military","Energy","Economy","Civil stability","Cyber","World","Infrastructure"];
+export const archiveCategories=["Geopolitics","Military","Energy","Economy","Civil stability","Cyber","World","Infrastructure","Policy"];
 export const archivePageSize=40;
 export function canonicalArticleUrl(raw:string){
  try{const u=new URL(raw);if(u.protocol!=="https:"||u.username||u.password||u.href.length>2048)return null;u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(?:fbclid|gclid|mc_cid|mc_eid)$/i.test(k))u.searchParams.delete(k);return u.href;}catch{return null;}

@@ -58,3 +58,17 @@ export async function readArchive(filters:ArchiveFilters,limit=archivePageSize):
   return {status:"connected",rows:rows.map(mapRow),total:Number(counts[0]?.total??0),lastCollection:s?.collected_at?new Date(s.collected_at).toISOString():null,firstCollected:s?.first_collected?new Date(s.first_collected).toISOString():null,responding:s?Number(s.responding):null,sources:s?Number(s.total):null};
  }catch(error){if(typeof error==="object"&&error&&"code" in error&&error.code==="42P01")return {...empty,status:"awaiting-collection"};console.error("OIB archive read failed");return {...empty,status:"unavailable"};}
 }
+
+export type IncidentSnapshot={name:string;checkedAt:string;items:import("./incident-reports").IncidentReport[]};
+// Independent snapshot table: a failed source never overwrites its last successful result.
+export async function incidentSnapshots(successful:IncidentSnapshot[]):Promise<IncidentSnapshot[]>{
+ if(!connection()||!process.env.CRON_SECRET)return [];
+ try{
+  const [, ,rows]=await transaction([
+   stmt("CREATE TABLE IF NOT EXISTS oib_incident_snapshots (name text PRIMARY KEY, checked_at timestamptz NOT NULL, items jsonb NOT NULL)"),
+   stmt("INSERT INTO oib_incident_snapshots(name,checked_at,items) SELECT name,checked_at,items FROM jsonb_to_recordset($1::jsonb) AS s(name text,checked_at timestamptz,items jsonb) ON CONFLICT(name) DO UPDATE SET checked_at=EXCLUDED.checked_at,items=EXCLUDED.items WHERE EXCLUDED.checked_at>=oib_incident_snapshots.checked_at",[JSON.stringify(successful.map(s=>({name:s.name,checked_at:s.checkedAt,items:s.items.slice(0,250)})))]),
+   stmt("SELECT name,checked_at,items FROM oib_incident_snapshots WHERE checked_at>=now()-interval '30 days'")
+  ]);
+  return rows.flatMap(r=>Array.isArray(r.items)&&typeof r.name==="string"?[{name:r.name,checkedAt:new Date(String(r.checked_at)).toISOString(),items:r.items}]:[]);
+ }catch{console.error("OIB incident snapshot storage unavailable");return [];}
+}

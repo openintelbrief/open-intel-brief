@@ -10,7 +10,7 @@ const patterns={
  stability:/\b(?:protests?|demonstrations?|labou?r disputes?|industrial action|walkouts?|trade unions?|workers.? strikes?|civil unrest|food insecurity|humanitarian (?:needs|crisis)|grocery shortages?|supermarket shortages?|stockouts?)\b/i,
  cyber:/\b(?:cybersecurity|cybercrime|data breaches?|cyber incidents?|cyber risks?|cyber[- ]?attack\w*|ransomware|card skimming|data leak\w*)\b/i,
 };
-const categoryScopes:Record<string,TopicScope>={Military:"military",Geopolitics:"geopolitical",Energy:"energy",Economy:"economy","Civil stability":"stability",Cyber:"cyber"};
+const categoryScopes:Record<string,TopicScope>={Military:"military",Geopolitics:"geopolitical",Energy:"energy",Economy:"economy","Civil stability":"stability",Cyber:"cyber",Policy:"geopolitical"};
 export function relevanceTags(item:Item):TopicScope[]{
  if(item.scopeTags)return item.scopeTags;
  const text=item.title+" "+(item.summary??"");const cat=item.category??item.topic??"";
@@ -26,7 +26,9 @@ export function relevanceTags(item:Item):TopicScope[]{
  return [...tags];
 }
 export function newsMatchesScope(item:Item,scope:NewsScope){return scope==="world"||relevanceTags(item).includes(scope);}
+export function isPolicyHeadline(title:string){return /\b(?:ratif(?:y|ies|ied|ication)|(?:sign|signs|signed|adopt|adopts|adopted|approve|approves|approved|propose|proposes|proposed|negotiate|negotiates|negotiated|urge|urges|urged|call(?:s|ed)? for)\b.{0,85}\b(?:treaty|convention|legislation|bill|agreement|regulation|framework|policy|law)|(?:treaty|convention|bill)\b.{0,50}\b(?:ratification|adopted|approved|signed))\b/i.test(title);}
 export function primaryCategory(title:string,kind:string){
+ if(isPolicyHeadline(title))return "Policy";
  const tags=relevanceTags({title});
  // Dedicated publisher categories are retained; generic feeds use explicit headline evidence.
  if(kind!=="World"&&categoryScopes[kind])return kind;

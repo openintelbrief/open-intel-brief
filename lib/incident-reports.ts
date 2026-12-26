@@ -1,4 +1,5 @@
 import {headlineMarkers} from "./location-markers.ts";
+import {isPolicyHeadline} from "./news-relevance.ts";
 import {plain,suitableHeadline} from "./feed-parsers.ts";
 export type Severity='unrated'|'low'|'moderate'|'high'|'critical';
 export const severityLabels:Record<Severity,string>={unrated:'Not rated',low:'Low',moderate:'Moderate',high:'High',critical:'Critical'};
@@ -26,7 +27,7 @@ export function assessHeadline(title:string):{severity:Severity;reason:string}{
  return {severity:'unrated',reason:'Headline does not establish the scale or consequences of an incident.'};
 }
 export function metadataReport(title:string,url:string,date:string,dateType:'reported'|'indexed',now=Date.now()):IncidentReport|undefined{
- title=plain(title);const p=publisher(url),stamp=Date.parse(date);if(!p||!suitableHeadline(title)||!Number.isFinite(stamp)||stamp>now+86400000||stamp<now-30*86400000)return;
+ title=plain(title);const p=publisher(url),stamp=Date.parse(date);if(!p||isPolicyHeadline(title)||!suitableHeadline(title)||!Number.isFinite(stamp)||stamp>now||stamp<now-30*86400000)return;
  const topics=reportTopics(title);if(!topics.length)return;const names=new Set(headlineMarkers(title).filter(m=>m.kind==='country').map(m=>m.label));const countries=Array.from(names).flatMap(name=>{const country=byCodeFromName(name);return country?[country]:[];});
  // Explicit, comparatively unambiguous subnational names. Never infer country from publisher.
  for(const [code,terms] of Object.entries({AU:/\b(?:New South Wales|Queensland|Tasmania|Western Australia|South Australia|Northern Territory|Canberra|Melbourne|Brisbane|Perth|Adelaide)\b/i,IN:/\b(?:Rajasthan|Maharashtra|Uttar Pradesh|Tamil Nadu|Karnataka|New Delhi|Mumbai)\b/i,GB:/\b(?:Scotland|Wales|Northern Ireland)\b/i,US:/\b(?:California|New York City|Washington DC)\b/i,CA:/\b(?:Ontario|Quebec|British Columbia)\b/i,JP:/\b(?:Tokyo|Osaka|Hokkaido)\b/i,NZ:/\b(?:Aotearoa|Auckland)\b/i})){if(terms.test(title)&&!countries.includes(code))countries.push(code);}
