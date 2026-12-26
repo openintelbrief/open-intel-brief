@@ -13,6 +13,7 @@ test("dated political stability and preparedness distinguish AU and AF without c
  const au=calculateAlert(getAlertEvidence(),now,"AU");const af=calculateAlert(getAlertEvidence(),now,"AF");
  assert.equal(au.domains.find(d=>d.id==="civil").score,1);assert.equal(af.domains.find(d=>d.id==="civil").score,3);
  assert.equal(calculateAlert(evidence,now).coverage,0);
+ const future=calculateAlert(evidence,Date.parse("2027-01-01T00:00:00Z"),"AU");assert.equal(future.domains.find(d=>d.id==="cyber").score,1);
 });
 test("maritime policy classification excludes operational reports",()=>{
  const p=strategicHeadline("Italy navy procurement contract for shipbuilding programme");

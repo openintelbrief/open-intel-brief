@@ -53,7 +53,7 @@ export function calculateAlert(evidence:AlertEvidence[],now:number,country?:stri
  const rows=evidence.filter(e=>{
   if(!e.reviewed||!e.url||!Number.isFinite(Date.parse(e.date))||Date.parse(e.date)>now||(country&&!e.countries.includes(country)))return false;
   if(e.nationalOnly&&!country)return false;
-  if(e.baseline){const year=Number(e.observationPeriod);return !!country&&Number.isInteger(year)&&year>=asOf.getUTCFullYear()-2&&year<=asOf.getUTCFullYear();}
+  if(e.baseline){const year=Number(e.observationPeriod),maxAge=e.id.startsWith("itu-gci-")?4:e.id.startsWith("wdi-")||e.id.startsWith("wgi-pv-")?3:2;return !!country&&Number.isInteger(year)&&year>=asOf.getUTCFullYear()-maxAge&&year<=asOf.getUTCFullYear();}
   return Date.parse(e.date)>=now-alertWindowDays*day;
  });
  const domains=alertDomains.map(d=>{
