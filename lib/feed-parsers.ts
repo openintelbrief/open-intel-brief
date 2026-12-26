@@ -21,12 +21,12 @@ function safeUrl(raw:string,source:FeedSource){
 }
 export function category(title:string,kind:string){
  if(/\b(protests?|demonstrations?|labour disputes?|labor disputes?|industrial action|walkouts?|trade unions?|workers' strikes?)\b/i.test(title))return "Civil stability";
- if(/\b(cybersecurity|cybercrime|data breach|cyber incident|cyber risk)\b/i.test(title))return "Cyber";
+ if(/\b(cybersecurity|cybercrime|data breach|cyber incident|cyber risk|cyber[- ]?attack\w*|ransomware|card skimming)\b/i.test(title))return "Cyber";
  if(/\b(oil|fuel|gasoline|petroleum|energy|electricity|gas prices)\b/i.test(title))return "Energy";
  return kind;
 }
 // Headlines only. Omit violent incident details and operational/tactical material.
-export function suitableHeadline(title:string){return title.length>5&&title.length<=240&&!/\b(kill(?:s|ed|ing)?|dead|die|died|dying|deaths?|fatalit\w*|casualt\w*|injur\w*|wounded|gun\w*|shoot\w*|massacre|bomb\w*|missiles?|drones?|attack\w*|assault\w*|ambush\w*|weapon\w*|ammunition|explos\w*|troop movements?|coordinates?|targeting|airstrikes?|shelling|frontline advances?)\b/i.test(title);}
+export function suitableHeadline(title:string){return title.length>5&&title.length<=240&&!/\b(kill(?:s|ed|ing)?|dead|die|died|dying|deaths?|fatalit\w*|casualt\w*|injur\w*|wounded|gun\w*|shoot\w*|massacre|bomb\w*|missiles?|drones?|attack\w*|assault\w*|ambush\w*|weapon\w*|ammunition|explos\w*|troop movements?|coordinates?|targeting|airstrikes?|shelling|frontline advances?)\b/i.test(title.replace(/\b(?:cyber[- ]?attack\w*|ransomware attack\w*|card[- ]skimming attack\w*)\b/gi,"cyberincident"));}
 export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[]{
  if(!/<(?:rss|feed)(?:\s|>)/i.test(xml))throw Error("Not a recognised feed");
  const nodes=[...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].slice(0,100);
