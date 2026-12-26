@@ -1,4 +1,6 @@
 import {editorialBriefs,fromReports} from "./brief.ts";
+import {nationalCrisisEvidence} from "./national-crises.ts";
+import {nationalBaselineEvidence} from "./national-baseline.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export const alertDomains=[
  {id:"geopolitics",label:"Geopolitical & military tensions",weight:30},
@@ -12,7 +14,7 @@ import {alertLevels} from "./alert-levels.ts";
 export {alertLevels} from "./alert-levels.ts";
 type Domain=typeof alertDomains[number]["id"];
 type Level=typeof alertLevels[number]["level"];
-export type AlertEvidence={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string;date:string;title:string;source:string;url:string;countries:string[];reviewed:boolean;systemicApproved?:boolean};
+export type AlertEvidence={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string;date:string;title:string;source:string;url:string;countries:string[];reviewed:boolean;systemicApproved?:boolean;nationalOverride?:4|5;nationalOnly?:boolean;baseline?:boolean;observationPeriod?:string};
 type Rating={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string};
 // Explicit editorial assessments of existing reviewed OIB evidence. No headline-keyword scores.
 const ratings:Rating[]=[
@@ -36,25 +38,36 @@ export function getAlertEvidence():AlertEvidence[]{
   const local:Level=r.severity==="high"||r.severity==="critical"?3:2;
   rows.push({id:r.id,domain:"cyber",level:2,countryLevel:local,reason:r.reason,date:r.date,title:r.name,source:r.sources[0].name,url:r.sources[0].url,countries:r.countries,reviewed:true});
  }
- return rows;
+ return [...rows,...nationalCrisisEvidence,...nationalBaselineEvidence()];
 }
 export const alertWindowDays=14;
 export const minimumAlertCoverage=80;
 const day=86400000;
 export function calculateAlert(evidence:AlertEvidence[],now:number,country?:string){
- const rows=evidence.filter(e=>e.reviewed&&e.url&&Number.isFinite(Date.parse(e.date))&&Date.parse(e.date)<=now&&Date.parse(e.date)>=now-alertWindowDays*day&&(!country||e.countries.includes(country)));
+ const asOf=new Date(now);
+ const rows=evidence.filter(e=>{
+  if(!e.reviewed||!e.url||!Number.isFinite(Date.parse(e.date))||Date.parse(e.date)>now||(country&&!e.countries.includes(country)))return false;
+  if(e.nationalOnly&&!country)return false;
+  if(e.baseline){const year=Number(e.observationPeriod);return !!country&&Number.isInteger(year)&&year>=asOf.getUTCFullYear()-2&&year<=asOf.getUTCFullYear();}
+  return Date.parse(e.date)>=now-alertWindowDays*day;
+ });
  const domains=alertDomains.map(d=>{
-  const matched=rows.filter(e=>e.domain===d.id).sort((a,b)=>(country?(b.countryLevel??b.level)-(a.countryLevel??a.level):b.level-a.level)||b.date.localeCompare(a.date));
+  const matched=rows.filter(e=>e.domain===d.id).sort((a,b)=>Number(!!a.baseline)-Number(!!b.baseline)||(country?(b.countryLevel??b.level)-(a.countryLevel??a.level):b.level-a.level)||b.date.localeCompare(a.date));
   const best=matched[0];
-  return {...d,score:best?(country?best.countryLevel??best.level:best.level):null,evidence:matched};
+  return {...d,score:best?(country?best.countryLevel??best.level:best.level):null,evidence:matched,baselineOnly:!!best?.baseline};
  });
  const coverage=domains.reduce((sum,d)=>sum+(d.score===null?0:d.weight),0);
+ const recentCoverage=domains.reduce((sum,d)=>sum+(d.score===null||d.baselineOnly?0:d.weight),0);
  const score=coverage?domains.reduce((sum,d)=>sum+(d.score??0)*d.weight,0)/coverage:null;
- const systemicCap=Math.max(3,...rows.filter(e=>e.systemicApproved).map(e=>country?e.countryLevel??e.level:e.level));
- // Insufficient coverage is never scored normal; levels 4/5 require a documented systemic assessment.
- const proposed=score===null||coverage<minimumAlertCoverage?null:Math.round(score) as Level;
- const level=proposed===null?null:Math.min(proposed,systemicCap) as Level;
- return {asOf:new Date(now).toISOString(),country:country??null,level,score:coverage>=minimumAlertCoverage&&score!==null?Math.round(score*100)/100:null,coverage,domains,confidence:level===null?"Insufficient coverage":"Provisional · limited reviewed evidence",systemicApproved:systemicCap>=4};
+ const systemicCap=Math.max(3,...rows.filter(e=>!e.baseline&&e.systemicApproved).map(e=>country?e.countryLevel??e.level:e.level));
+ const override=country?rows.filter(e=>!e.baseline&&e.countries.length===1&&e.systemicApproved&&e.nationalOverride&&(e.countryLevel??e.level)>=e.nationalOverride).reduce<number>((n,e)=>Math.max(n,e.nationalOverride??0),0):0;
+ const proposed=score===null||(!country&&coverage<minimumAlertCoverage)?null:Math.round(score) as Level;
+ const level=proposed===null?null:Math.max(override,Math.min(proposed,systemicCap)) as Level;
+ // Coverage describes represented domain weights, not statistical probability or source truth.
+ // Annual-only evidence cannot turn into a confident acute-crisis assessment.
+ const band=(v:number)=>v>=80?"High":v>=50?"Moderate":v>=20?"Low":v>0?"Very low":"Unrated";
+ const confidence=level===null?"Unrated · no sufficient eligible evidence":country?(recentCoverage===0?"Very low":band(recentCoverage))+" confidence · provisional"+(recentCoverage===0?" · annual baseline only":""):"Provisional · limited reviewed evidence";
+ return {asOf:asOf.toISOString(),country:country??null,level,score:proposed!==null&&score!==null?Math.round(score*100)/100:null,coverage,recentCoverage,baselineOnly:coverage>0&&recentCoverage===0,confidence,domains,systemicApproved:systemicCap>=4,override:override||null};
 }
 export function alertSnapshot(now=Date.now(),country?:string){
  const evidence=getAlertEvidence(),current=calculateAlert(evidence,now,country);

@@ -19,7 +19,7 @@ test("GAL retains highest domain score, weights observed domains and requires ex
  assert.equal(calculateAlert(data,now).level,5);
  assert.equal(calculateAlert([...all(2),{...all(2)[0],level:4}],now).score,2.6);
 });
-test("CAL cannot inherit global scores and history remains dated and reconstructable",()=>{
+test("NAL cannot inherit global scores and history remains dated and reconstructable",()=>{
  assert.equal(calculateAlert(all(),now,"NZ").level,null);
  assert.equal(calculateAlert(all().map(e=>({...e,countryLevel:2})),now,"AU").level,2);
  const r=alertSnapshot(now);
@@ -29,13 +29,37 @@ test("CAL cannot inherit global scores and history remains dated and reconstruct
  assert.equal(getAlertEvidence().some(e=>e.id==="us-navient-20261224"),false);
 });
 
-test("every one of the 195 directory countries has an independent CAL or explicitly unrated result",async()=>{
+test("every one of the 195 directory countries has an independent NAL or explicitly unrated result",async()=>{
  const {countryAlertDirectory,countryAlertSummary}=await import("../lib/country-alerts.ts");
  const directory=countryAlertDirectory(now);
  assert.equal(Object.keys(directory).length,195);
- assert.equal(directory.AU.level,null);
+ assert.ok(directory.AU.level>=1 && directory.AU.level<=3);
  assert.ok(directory.AU.coverage>0);
  assert.equal(directory.AU.strongest,3);
+ assert.ok(Object.values(directory).filter(x=>x.level!==null).length>=190);
+ assert.equal(directory.VA.level,null);
+ assert.equal(directory.UA.level,4);assert.equal(directory.SD.level,4);assert.equal(directory.HT.level,4);assert.equal(directory.PS.level,4);
  assert.equal(countryAlertSummary(calculateAlert([],now,"AU")).strongest,null);
  assert.equal(countryAlertSummary(calculateAlert(all(2),now,"AU")).level,2);
+});
+
+test("NAL publishes provisional sparse evidence, but never scores no evidence or inflates confidence with annual baselines",()=>{
+ const one=all(2).slice(0,1);
+ const partial=calculateAlert(one,now,"AU");
+ assert.equal(partial.level,2); assert.match(partial.confidence,/Low confidence/);
+ const baseline={...all(1)[0],baseline:true,observationPeriod:"2025"};
+ assert.equal(calculateAlert([baseline],now).level,null);
+ const structural=calculateAlert([baseline],now,"AU");
+ assert.equal(structural.level,1);assert.equal(structural.recentCoverage,0);assert.match(structural.confidence,/Very low.*baseline only/);
+ assert.equal(calculateAlert([{...baseline,observationPeriod:"2020"}],now,"AU").level,null);
+ assert.equal(calculateAlert([baseline,{...one[0],level:3}],now,"AU").level,3);
+ assert.equal(calculateAlert([baseline,{...one[0],level:5,systemicApproved:true,reviewed:false}],now,"AU").level,1);
+});
+test("NAL severe crisis override needs explicit reviewed national systemic evidence and cannot alter GAL",()=>{
+ const crisis={...all(2)[0],level:3,countryLevel:5,nationalOverride:5,systemicApproved:true};
+ const result=calculateAlert([crisis,...all(1).slice(1)],now,"AU");
+ assert.equal(result.level,5);assert.equal(result.override,5);
+ assert.notEqual(calculateAlert([crisis,...all(1).slice(1)],now).level,5);
+ assert.equal(calculateAlert([{...crisis,systemicApproved:false}],now,"AU").level,3);
+ assert.equal(calculateAlert([{...crisis,baseline:true,observationPeriod:"2025",level:3,countryLevel:3}],now,"AU").override,null);
 });
