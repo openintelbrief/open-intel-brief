@@ -1,6 +1,7 @@
 import type {BriefItem} from "./brief.ts";
+import {reportCountries,reportGeography} from "./report-geography.ts";
 import type {EconomicResponse} from "./indicators.ts";
-export type SituationSummary={text:string;source:string;url:string;date?:string;basis:"Reviewed report"|"Dated context"|"Annual data"|"Coverage note"};
+export type SituationSummary={text:string;source:string;url:string;date?:string;geography?:string;basis:"Reviewed report"|"Dated context"|"Annual data"|"Coverage note"};
 const context=(text:string,source:string,url:string,date?:string):SituationSummary=>({text,source,url,date,basis:"Dated context"});
 export const conflictContext:Record<string,SituationSummary>={
  drc:context("UN reporting describes continuing conflict between Congolese government forces and the AFC/M23 movement, alongside other armed groups. Displacement, food insecurity and pressure on essential services make civilian access to assistance a key concern.","UN OCHA · DRC","https://www.unocha.org/democratic-republic-congo","2026-12-26"),
@@ -27,11 +28,24 @@ function sentence(s:string){return Array.from(new Intl.Segmenter("en",{granulari
 export function reviewedSummary(items:BriefItem[],now:number):SituationSummary|undefined{
  const sorted=items.filter(i=>i.reviewed&&i.url&&i.summary&&i.why&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-30*86400000).sort((a,b)=>b.date.localeCompare(a.date));
  const i=sorted[0];if(!i)return;
- return {text:sentence(i.summary)+" "+sentence(i.why),source:i.source,url:i.url,date:i.date.slice(0,10),basis:"Reviewed report"};
+ return {text:sentence(i.summary)+" "+sentence(i.why),source:i.source,url:i.url,date:i.date.slice(0,10),basis:"Reviewed report",geography:reportGeography(i.countries,i.title)};
 }
 export function topicSummary(topic:string,items:BriefItem[],now:number):SituationSummary{
- const base=conflictContext[topic],recent=reviewedSummary(items.filter(i=>!base||["Geopolitics","Military"].includes(i.topic)),now);
- return base?(recent?.date&&base.date&&recent.date>base.date?recent:base):recent??topicFallback[topic]??topicFallback.global;
+ const base=conflictContext[topic];
+ if(base){
+   const recent=reviewedSummary(items.filter(i=>["Geopolitics","Military"].includes(i.topic)),now);
+   const geography:Record<string,string>={drc:"Democratic Republic of the Congo","sudan-ethiopia":"Sudan · Ethiopia",yemen:"Yemen · Saudi Arabia",sudan:"Sudan",myanmar:"Myanmar",gaza:"Palestine · Israel","russia-ukraine":"Russia · Ukraine","iran-hormuz":"Iran · Strait of Hormuz"};
+   return recent?.date&&base.date&&recent.date>base.date?recent:{...base,geography:geography[topic]};
+ }
+ const primary:Record<string,string[]>={geopolitical:["Geopolitics"],military:["Military"],energy:["Energy"],cyber:["Cyber"],stability:["Civil stability"],economy:["Economy"],incidents:["Cyber","Energy","Civil stability"]};
+ const relevant=items.filter(i=>!primary[topic]||primary[topic].includes(i.topic));
+ const week=relevant.filter(i=>Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000);
+ const places=new Set(week.flatMap(i=>reportCountries(i.countries,i.title)));
+ const recent=reviewedSummary(relevant,now);
+ const fallback=topicFallback[topic]??topicFallback.global;
+ const coverage=week.length?("Connected sources indexed "+week.length+" relevant report"+(week.length===1?"":"s")+(places.size?" mentioning "+places.size+" countr"+(places.size===1?"y":"ies"):"")+" over the past seven days; this is reporting coverage, not an event count."):"No matching primary-topic reports in the past seven days; this reflects coverage, not the absence of events.";
+ if(recent)return {...recent,basis:"Coverage note",geography:"Worldwide overview · Example: "+recent.geography,text:coverage+" Latest reviewed example ("+recent.geography+"): "+sentence(recent.text)};
+ return {...fallback,basis:"Coverage note",geography:"Worldwide overview",text:coverage+" "+sentence(fallback.text)};
 }
 export function countrySummary(code:string,name:string,items:BriefItem[],data:EconomicResponse,now:number):SituationSummary{
  const conflict=countryConflict[code];if(conflict)return topicSummary(conflict,items.filter(i=>i.countries.includes(code)),now);

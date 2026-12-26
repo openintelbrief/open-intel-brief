@@ -20,3 +20,24 @@ test("separate reviewed organisations in a shared roundup survive indexing and c
  const r=mergeReports(reviewedIncidents,[]);assert.ok(r.some(i=>i.id==="de-munichre-20261210"));assert.ok(r.some(i=>i.id==="ch-nestle-20261210"));assert.ok(r.some(i=>i.id==="be-nl-lighthouse-20261210"));
  assert.ok(r.some(i=>i.countries.includes("PE")));assert.ok(r.some(i=>i.countries.includes("ZA")));
 });
+ 
+import {topicSummary,reviewedSummary} from "../lib/situation-summary.ts";
+import {reportGeography} from "../lib/report-geography.ts";
+test("global and topic summaries identify national examples and avoid unrelated primary topics",()=>{
+ const rows=combineBriefs([],reviewedIncidents,now);
+ const au=rows.find(i=>i.id==="au-fuel-20261218");
+ assert.equal(reviewedSummary([au],now).geography,"Australia");
+ const civil=topicSummary("stability",[au],now);
+ assert.match(civil.geography,/Worldwide overview/);
+ assert.doesNotMatch(civil.text,/139 service stations/);
+ const energy=topicSummary("energy",[au],now);
+ assert.match(energy.text,/Australia/);
+ assert.match(energy.geography,/Australia/);
+});
+test("geographic labels name explicit geographic subjects, not publisher origin",()=>{
+ assert.equal(reportGeography([],"Protests resume in Beirut"),"Lebanon");
+ assert.equal(reportGeography([],"Protests in Dhaka"),"Bangladesh");
+ assert.equal(reportGeography(["AU"],"Retail fuel stockouts"),"Australia");
+ assert.equal(reportGeography([],"New retail regulations"),"Location not established");
+ assert.equal(reportGeography(["AU"],"Australian fuel availability"),"Australia");
+});

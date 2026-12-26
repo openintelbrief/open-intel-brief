@@ -6,8 +6,8 @@ const query="(naval OR navy OR maritime) (procurement OR shipbuilding OR budget 
 const url="https://api.gdeltproject.org/api/v2/doc/doc?"+new URLSearchParams({query,mode:"ArtList",format:"json",maxrecords:"100",timespan:"7d",sort:"DateDesc"});
 const reviewed:NewsItem[]=[{id:"italy-naval-procurement-20261218",title:"Italy announces naval procurement contract",source:"Reuters · reviewed",url:"https://www.reuters.com/business/aerospace-defense/fincantieri-leonardo-jv-signs-contract-with-italian-navy-worth-11-billion-source-2026-12-18/",published:"2026-12-18T10:49:21Z",dateType:"reviewed",sourceType:"media",category:"Military",region:"Europe",countries:["IT"],maritimePolicy:true}];
 export const navalPolicyFeed=unstable_cache(async()=>{
- const [feed,index]=await Promise.all([newsFeed().catch(()=>null),fetch(url,{next:{revalidate:86400},signal:AbortSignal.timeout(7000)}).then(async r=>r.ok?parseMediaNews(await r.json()):[]).catch(()=>[])]);
+ const [feed,index]=await Promise.all([newsFeed().catch(()=>null),fetch(url,{next:{revalidate:86400,tags:["oib-nav-policy-v1"]},signal:AbortSignal.timeout(7000)}).then(async r=>r.ok?parseMediaNews(await r.json()):[]).catch(()=>[])]);
  const byUrl=new Map<string,NewsItem>();for(const i of [...reviewed,...(feed?.items??[]),...index])if(i.maritimePolicy&&!byUrl.has(i.url))byUrl.set(i.url,i);
  return {checkedAt:new Date().toISOString(),items:[...byUrl.values()].sort((a,b)=>b.published.localeCompare(a.published)),sourceCoverage:feed?.sources.filter(s=>s.ok).length??0};
-},["oib-nav-policy-v1"],{revalidate:86400});
+},["oib-nav-policy-v1"],{revalidate:86400,tags:["oib-nav-policy-v1"]});
 export function recentNavalPolicy(items:NewsItem[],now=Date.now()){return items.filter(i=>i.maritimePolicy&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-28*86400000);}

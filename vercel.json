@@ -1,1 +1,1 @@
-{"crons":[{"path":"/api/news-refresh","schedule":"*/5 * * * *"},{"path":"/api/archive-refresh","schedule":"*/15 * * * *"}]}
+{"crons":[{"path":"/api/news-refresh","schedule":"*/5 * * * *"},{"path":"/api/archive-refresh","schedule":"*/15 * * * *"},{"path":"/api/naval-policy-refresh","schedule":"0 0 * * *"}]}
