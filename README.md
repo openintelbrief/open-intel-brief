@@ -27,3 +27,19 @@ npm run dev
 
 Deploy on the existing Vercel project with the Next.js framework preset. No new environment variables are required. Do not expose secrets or enter them in the repository. Commercial deployment requires appropriate hosting and data-use terms.
 
+
+## Phase 3 — Signals desk and retro intelligence identity
+
+An original OIB globe insignia, favicon and late-Cold-War-inspired command-terminal theme. The social signals desk provides direct links to current public X searches and an optional X API connector. Social posts are explicitly unverified and are not promoted to event counts or assessments. Official X embeds load only when requested by a visitor. No post text or media is stored by OIB.
+
+### Enable X API (optional, billable)
+
+1. Create an approved developer app in the X Developer Console (https://console.x.com/).
+2. Review X API pricing and developer/display terms; set spending controls in your X account.
+3. In Vercel project settings add these **server-side** environment variables (never prefix with NEXT_PUBLIC or commit actual credentials):
+   - `X_BEARER_TOKEN`: app-only API bearer token.
+   - `X_FEED_ACCOUNTS`: comma-separated approved public X handles (up to 15).
+   - `X_FEED_ENABLED`: `true` only after you approve billing and the source list.
+4. Redeploy. The connector requests a maximum of ten recent posts, on a fixed allowlist, via the official recent-search endpoint. Responses are cached at the upstream fetch and shared HTTP layer for approximately five minutes; this is a polling feed, not guaranteed real-time streaming or a hard spending limit. The API is only checked when a user visits the feed or refreshes it while visible.
+
+No API access or paid subscription is needed for the external X search links. API errors or missing credentials are explicitly displayed, not replaced with placeholder reports. Use only public, appropriately licensed material and observe privacy and retention requirements.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 116" role="img" aria-labelledby="title">
+<title id="title">Open Intel Brief globe insignia</title>
+<g fill="none" stroke="#d5cba0" stroke-width="3.5" stroke-linecap="round">
+  <ellipse cx="120" cy="58" rx="111" ry="49"/>
+  <path d="M120 9C89 9 62 30 62 58s27 49 58 49M120 9c31 0 58 21 58 49s-27 49-58 49"/>
+  <path d="M120 9c-12 8-21 18-25 31m25-31c12 8 21 18 25 31M120 107c-12-8-21-18-25-31m25 31c12-8 21-18 25-31"/>
+  <path d="M23 34Q120 5 217 34M23 82q97 29 194 0"/>
+  <path d="M9 58h30m162 0h30"/>
+</g>
+<path d="M43 42h154l-7 32H50z" fill="#101711"/>
+<path d="M42 42h156M49 74h142" stroke="#a6ba80" stroke-width="2"/>
+<g fill="#f1e8c8" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="41" letter-spacing="3">
+  <text x="121" y="72" text-anchor="middle">OIB</text>
+</g>
+<g fill="#a6ba80"><circle cx="9" cy="58" r="4"/><circle cx="231" cy="58" r="4"/></g>
+</svg>
