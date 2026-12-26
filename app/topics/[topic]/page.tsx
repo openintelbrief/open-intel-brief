@@ -1,13 +1,15 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
-const topics:Record<string,{title:string;items:string[]}>={
- geopolitical:{title:"Geopolitical monitor",items:["Global developments","Conflict timelines","Regional analysis"]},
- military:{title:"Military monitor",items:["Publicly announced deployments","Historical force inventories","Conflict reporting"]},
- "iran-hormuz":{title:"Iran & Strait of Hormuz",items:["Historical maritime trade throughput","Oil and LNG market trends","Alternative export routes — published historical capacity","Economic impacts"]},
- energy:{title:"Energy & infrastructure",items:["Strategic fuel reserves","Fuel availability","Energy prices","Supply disruptions"]},
- cyber:{title:"Cyber monitor",items:["Reported cyber incidents","Affected organisations","Historical trends"]},
- stability:{title:"Civil stability",items:["Public protests and strikes","Crime statistics","Grocery supply disruptions"]},
- economy:{title:"Economic indicators",items:["GDP","Inflation","Unemployment","Population","Central bank policy rates"]}
+import TopicIntel from "@/components/TopicIntel";
+import type {Domain} from "@/lib/intel";
+const topics:Record<string,{title:string;domain:Domain;initial?:string;source?:{title:string;href:string;note:string}}>={
+ geopolitical:{title:"Geopolitical monitor",domain:"military",source:{title:"UN News",href:"https://news.un.org/en/",note:"Official international developments and humanitarian reporting."}},
+ military:{title:"Military monitor",domain:"military",source:{title:"SIPRI military expenditure",href:"https://www.sipri.org/databases/milex",note:"Historical aggregate spending; no live asset locations or deployment tracks."}},
+ "iran-hormuz":{title:"Iran & Strait of Hormuz",domain:"energy",initial:"IR"},
+ energy:{title:"Energy & infrastructure",domain:"energy",initial:"US"},
+ cyber:{title:"Cyber monitor",domain:"cyber",source:{title:"CISA cybersecurity advisories",href:"https://www.cisa.gov/news-events/cybersecurity-advisories",note:"Official public alerts and advisories; not a worldwide incident or company count."}},
+ stability:{title:"Civil stability",domain:"stability",source:{title:"ILOSTAT industrial relations",href:"https://ilostat.ilo.org/topics/industrial-relations/",note:"Public labour statistics. Not a real-time public protest tracker."}},
+ economy:{title:"Economic indicators",domain:"economy",source:{title:"World Bank economic indicators",href:"https://data.worldbank.org/",note:"GDP, inflation, unemployment and population history are available on each full country dashboard."}}
 };
 export function generateStaticParams(){return Object.keys(topics).map(topic=>({topic}));}
-export default async function Topic({params}:{params:Promise<{topic:string}>}){const t=topics[(await params).topic];if(!t)notFound();return <><div className="hero-row"><div><h1>{t.title}</h1><p className="subtitle">Monitoring scope and data availability</p></div></div><div className="notice"><p>{t.title==="Economic indicators"?"Country-level annual indicators are accessible in the country directory. Additional feeds are not yet connected.":"Data sources are not yet connected. This section is a planned monitoring module, not a current assessment."}</p></div><div className="panel">{t.items.map(i=><div className="pending-row" key={i}><span>{i}</span><span className="status status-normal">{t.title==="Economic indicators"&&i!=="Central bank policy rates"?"See country profiles":"Not connected"}</span></div>)}</div><p><Link className="primary-link" href="/countries">Browse country profiles →</Link></p></>;}
+export default async function Topic({params}:{params:Promise<{topic:string}>}){const slug=(await params).topic;const t=topics[slug];if(!t)notFound();return <><div className="hero-row"><div><h1>{t.title}</h1><p className="subtitle">Source-reported statistics and public reference material.</p></div><Link className="primary-link" href="/countries">Country directory →</Link></div>{t.source&&<div className="notice"><p><a className="text-link" href={t.source.href} target="_blank" rel="noreferrer">{t.source.title} ↗</a> · {t.source.note}</p></div>}<TopicIntel domain={t.domain} initial={t.initial} hormuzPage={slug==="iran-hormuz"}/></>;}
