@@ -17,7 +17,9 @@ export function parseMediaNews(raw:unknown,now=Date.now()):NewsItem[]{
   const p=publisher(a.url),title=plain(a.title),stamp=Date.parse(date);
   if(!p||sourceTypeForUrl(p.url)!=="media"||!suitableHeadline(title)||stamp>now||stamp<now-7*86400000)return [];
   const category=primaryCategory(title,"World"),scopeTags=relevanceTags({title,category});
-  if(!scopeTags.length)return [];
+  // General public-interest signals stay in World, not automatically in narrower topic pages.
+  if(!scopeTags.length&&!/\b(?:government|parliament|president|prime minister|governor|minister|regulator|supreme court|trade|markets?|currency|debt|taxes|public services|supply chain|shipping|migration|refugees?|humanitarian|disaster|earthquake|floods?|drought|wildfires?|emergency declaration|public health|power supply|infrastructure)\b/i.test(title))return [];
+  if(/\b(?:horoscope|box office|celebrity|movie review|match preview|live stream|TV channel|fantasy football|football results)\b/i.test(title))return [];
   const codes=[...new Set(headlineMarkers(title).filter(m=>m.kind==="country").flatMap(m=>{const c=countries.find(c=>c.name===m.label);return c?[c.code]:[];}))];
   const regions=[...new Set(codes.map(c=>byCode(c)?.region).filter(Boolean))];
   const item:NewsItem={id:p.url,title,url:p.url,published:date,dateType:a.dateType==="published"?"published":"indexed",source:p.name,sourceType:"media",region:regions.length===1?regions[0]!:"Global",category,countries:codes,scopeTags};

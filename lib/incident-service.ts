@@ -16,14 +16,24 @@ export function extractGkg(buf:Buffer,name:string){
  const raw=inflateRawSync(buf.subarray(start,start+compressed),{maxOutputLength:maxRaw});if(raw.length!==size)throw Error('Incomplete GKG archive');return raw.toString('utf8');
 }
 async function boundedResponse(r:Response,limit:number){if(!r.ok||Number(r.headers.get('content-length')??'0')>limit)throw Error('Source unavailable or over limit');const reader=r.body?.getReader();if(!reader)throw Error('No source body');let length=0;const parts:Uint8Array[]=[];while(true){const {done,value}=await reader.read();if(done)break;if(value){length+=value.length;if(length>limit){await reader.cancel();throw Error('Source over limit');}parts.push(value);}}return Buffer.concat(parts,length);}
+// Archive URLs are immutable. Cache only compact parsed metadata, not large raw ZIPs.
+const fetchGkgArchive=unstable_cache(async(name:string)=>{
+ if(!/^\d{14}\.gkg\.csv\.zip$/.test(name))throw Error("Invalid GKG name");
+ const response=await fetch(gkgRoot+name,{cache:"no-store",signal:AbortSignal.timeout(9000)});
+ const raw=extractGkg(await boundedResponse(response,maxZip),name);
+ return {incidents:parseGkg(raw),news:parseMediaGkg(raw)};
+},["oib-gkg-archive-meta-v2"],{revalidate:86400});
 export const bulkNewsIndex=unstable_cache(async()=>{
  const r=await fetch(gkgRoot+'lastupdate.txt',{cache:'no-store',signal:AbortSignal.timeout(6000)});const manifest=(await boundedResponse(r,20000)).toString('utf8');const m=manifest.match(/\b(\d{14})\.gkg\.csv\.zip\b/);if(!m)throw Error('No current GKG file');
  const d=m[1],latest=Date.parse(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+'T'+d.slice(8,10)+':'+d.slice(10,12)+':'+d.slice(12,14)+'Z');if(!Number.isFinite(latest)||latest>Date.now()+3600000||latest<Date.now()-86400000)throw Error('GKG manifest stale');
- // Two completed 15-minute batches: small shared fetch, no per-country fanout.
- const names=[0,1].map(i=>new Date(latest-i*15*60000).toISOString().replace(/[-:T]/g,'').slice(0,14)+'.gkg.csv');
- const parts=await Promise.allSettled(names.map(async name=>{const response=await fetch(gkgRoot+name+'.zip',{cache:'no-store',signal:AbortSignal.timeout(9000)});const raw=extractGkg(await boundedResponse(response,maxZip),name);return {incidents:parseGkg(raw),news:parseMediaGkg(raw)};}));
+ const hour=Math.floor(latest/3600000)*3600000;
+ // Two latest batches and four hourly-aligned historical samples, shared across all pages.
+ // This is sampled coverage, not a complete archive. Historical batches cache for a day.
+ const stamps=[latest,latest-15*60000,...[1,3,6,12].map(h=>hour-h*3600000)];
+ const names=[...new Set(stamps)].filter(t=>t<=Date.now()).map(t=>new Date(t).toISOString().replace(/[-:T]/g,'').slice(0,14)+'.gkg.csv.zip');
+ const parts=await Promise.allSettled(names.map(name=>fetchGkgArchive(name)));
  const good=parts.flatMap(p=>p.status==="fulfilled"?[p.value]:[]);if(!good.length)throw Error('GKG archives unavailable');return {incidents:good.flatMap(p=>p.incidents),news:dedupeNews(good.flatMap(p=>p.news)).slice(0,250)};
-},["oib-shared-gkg-v1"],{revalidate:300});
+},["oib-shared-gkg-v2"],{revalidate:300});
 async function bulkMetadata(){return (await bulkNewsIndex()).incidents;}
 async function indexedSearch(){
  const query='(cyberattack OR "cyber attack" OR "data breach" OR ransomware OR "grocery shortage" OR "supermarket shortage" OR "empty shelves" OR "fuel shortage") ('+['reuters.com','apnews.com','bbc.com','dw.com','france24.com','channelnewsasia.com','japantimes.co.jp','thehindu.com','news24.com','cbc.ca','rnz.co.nz','abc.net.au','aljazeera.com','sbs.com.au','news.un.org','straitstimes.com'].map(d=>'domainis:'+d).join(' OR ')+')';

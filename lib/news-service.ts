@@ -27,9 +27,9 @@ export const newsFeed=unstable_cache(async()=>{
  const age=Date.now()-30*86400000;
  const fallback=live.length===0;
  const dated:NewsItem[]=dedupeNews([...editorialBriefs,...fromReports(reviewedIncidents)].filter(i=>Date.parse(i.date)>=age&&Date.parse(i.date)<=Date.now()).map(i=>({id:i.id,title:i.title,url:i.url,published:i.date,dateType:"reviewed",source:"OIB reviewed · "+i.source,sourceType:sourceTypeForUrl(i.url),region:i.countries.length===1?(byCode(i.countries[0])?.region??"Global"):"Global",category:i.topic,countries:i.countries,scopeTags:relevanceTags({title:i.title,topic:i.topic,summary:i.summary,countries:i.countries})})));
- // Preserve dated reviewed reports as a clearly labelled fallback for a missing source class.
- const retained=dedupeNews([...live,...dated.filter(i=>fallback||!live.some(n=>n.sourceType===i.sourceType))]);
+ // Retain explicitly dated reviewed reports alongside current publisher metadata.
+ const retained=dedupeNews([...live,...dated]);
 
  return {items:retained,checkedAt:new Date().toISOString(),sources:results.map(({id,ok})=>({id,ok})),refreshSeconds:300,fallback,media:{ok:mediaResult.ok,articles:mediaResult.items.length,publishers:new Set(mediaResult.items.map(i=>i.source)).size,indexSources:{doc:doc.ok,bulk:bulk.ok}},official:{ok:officialResults.filter(s=>s.ok).length,total:officialResults.length,articles:officialResults.reduce((n,s)=>n+s.items.length,0)}};
-},["oib-public-news-v10-media"],{revalidate:300});
+},["oib-public-news-v11-media"],{revalidate:300});
 export type NewsPayload=Awaited<ReturnType<typeof newsFeed>>;
