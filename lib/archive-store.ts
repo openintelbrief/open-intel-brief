@@ -18,7 +18,7 @@ async function transaction(statements:Statement[],readOnly=false):Promise<Record
  if(!pool){pool=new Pool({...parseIntoClientConfig(c.url),password:()=>getIntegrationToken(c.alias),idleTimeoutMillis:5000,connectionTimeoutMillis:9000,statement_timeout:9000,max:2});attachDatabasePool(pool);}
  const client=await pool.connect();try{await client.query(readOnly?"BEGIN READ ONLY":"BEGIN");const results=[];for(const s of statements)results.push((await client.query(s.query,s.params)).rows);await client.query("COMMIT");return results;}catch(e){await client.query("ROLLBACK").catch(()=>{});throw e;}finally{client.release();}
 }
-export type ArchiveStatus="connected"|"not-configured"|"unavailable";
+export type ArchiveStatus="connected"|"not-configured"|"awaiting-collection"|"unavailable";
 export async function persistArchive(items:NewsItem[],observed:string,responding:number,total:number){
  if(!connection())return {status:"not-configured" as const};
  if(!process.env.CRON_SECRET)return {status:"authorization-required" as const};
@@ -56,5 +56,5 @@ export async function readArchive(filters:ArchiveFilters,limit=archivePageSize):
   ],true);
   const s=state[0];
   return {status:"connected",rows:rows.map(mapRow),total:Number(counts[0]?.total??0),lastCollection:s?.collected_at?new Date(s.collected_at).toISOString():null,firstCollected:s?.first_collected?new Date(s.first_collected).toISOString():null,responding:s?Number(s.responding):null,sources:s?Number(s.total):null};
- }catch{console.error("OIB archive read failed");return {...empty,status:"unavailable"};}
+ }catch(error){if(typeof error==="object"&&error&&"code" in error&&error.code==="42P01")return {...empty,status:"awaiting-collection"};console.error("OIB archive read failed");return {...empty,status:"unavailable"};}
 }
