@@ -1,48 +1,29 @@
 # Open Intel Brief
 
-**Monitor. Understand. Anticipate.**
+Monitor. Understand. Anticipate.
 
-Open Intel Brief (OIB) is a planned open-source intelligence briefing platform covering geopolitical developments, military affairs, economic conditions, cyber activity and critical infrastructure.
+## Phase 2
 
-## Current build
+- Responsive global dashboard with selectable Natural Earth country geometry, region filter, zoom, small-state markers and profile navigation.
+- Searchable directory and 195 individually addressable country pages (193 UN members and two observer states).
+- Five World Bank World Development Indicators for each country, retrieved through a same-origin API route, with annual historical charts, exact values, years, source links, loading states and explicit missing/unavailable-data states.
+- Other topic pages identify their planned monitoring scope without fabricated events, risk scores or availability metrics.
 
-The first application scaffold is a responsive Next.js dashboard. It includes navigation and the initial visual structure for global and regional monitoring, geopolitical developments, military and maritime monitoring, energy and critical infrastructure, cyber activity, economic indicators, and future country profiles.
+Map data: Natural Earth via world-atlas (ISC distribution; Natural Earth public-domain source). The map's boundaries are simplified and do not express a sovereignty position. Tuvalu uses a reference marker because the 1:50m geometry omits it.
 
-**Important:** The dashboard currently contains illustrative interface placeholders only. It does not yet ingest live data, publish verified assessments, or provide operational tracking.
+The World Bank data is publisher-reported annual data, not live monitoring. Some countries and years will be unavailable. No API key is required, but the production server needs outbound access to api.worldbank.org. Source responses are cached for one hour; failed responses are not cached by the route. Country/region assignment is a directory convention, not a political designation. Central bank policy, fuel availability, cyber incidents, civil unrest and defence feeds are not connected.
 
-## Run locally
+## Development
 
-Requirements: Node.js 20 or later.
+Node.js 22 or 24 recommended.
 
 ```bash
-npm install
+npm ci
+npm test
+npm run typecheck
+npm run build
 npm run dev
 ```
 
-Open http://localhost:3000.
+Deploy on the existing Vercel project with the Next.js framework preset. No new environment variables are required. Do not expose secrets or enter them in the repository. Commercial deployment requires appropriate hosting and data-use terms.
 
-## Roadmap
-
-1. Establish the dashboard and responsive design system.
-2. Build country profiles and a searchable country directory.
-3. Integrate reputable public datasets with source attribution, timestamps and update cadence.
-4. Add historical charts and event classification.
-5. Build the strategic energy and maritime chokepoint monitor.
-6. Add cyber, economic and infrastructure indicators.
-7. Add AI-assisted summaries with source links and confidence/uncertainty labels.
-8. Add user accounts, watchlists and alert preferences.
-
-## Data standards
-
-Every published indicator should identify its source, geographic scope, observation period, last-updated time and methodology. Clearly distinguish measured data, estimates, reported claims and analytical assessments. Respect source licensing and avoid presenting incomplete public tracking as a complete operational picture.
-
-## Technology
-
-- Next.js / React / TypeScript
-- Responsive CSS interface
-- Planned: PostgreSQL, scheduled ingestion jobs, charting and geospatial layers
-
-## Brand
-
-Open Intel Brief · OIB  
-Monitor. Understand. Anticipate.
