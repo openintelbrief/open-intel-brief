@@ -27,3 +27,21 @@ test("historical archive requires completed and aged event; no upcoming or curre
  assert.equal(historicalEngagements(now).length,navalEngagements.length);
  const e=navalEngagements[0];assert.equal(historicalEngagements(now,[{...e,month:"2026-12"},{...e,month:"2027-01"},{...e,completed:false}]).length,0);
 });
+
+import {contributedIdentityGroups,recentFleetObservations,observationFor,contributedFleetObservations} from "../lib/naval-contribution.ts";
+test("contributed roster adds individual vessel identities without group or location fields",()=>{
+ const names=contributedIdentityGroups.flatMap(g=>g.names);
+ assert.equal(names.length,28);
+ assert.equal(new Set(names).size,names.length);
+ assert.ok(names.every(name=>navalRegister.some(v=>v.name===name)));
+ assert.ok(contributedFleetObservations.every(r=>Object.keys(r).sort().join(",")==="date,hull,source,status,url"));
+});
+test("dated contributor observations expire after 28 days and unknown stays unknown",()=>{
+ const date=Date.parse("2026-12-27T00:00:00Z");
+ const observations=recentFleetObservations(date);
+ assert.equal(observations.length,4);
+ assert.equal(observationFor("USS Gerald R. Ford (CVN-78)",observations).status,"Maintenance reported");
+ assert.equal(observationFor("USS Theodore Roosevelt (CVN-71)",observations),undefined);
+ assert.equal(recentFleetObservations(Date.parse("2027-01-19T00:00:00Z")).length,0);
+ assert.equal(recentFleetObservations(Date.parse("2026-12-01T00:00:00Z")).length,0);
+});

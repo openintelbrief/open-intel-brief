@@ -1,3 +1,4 @@
+import {contributedIdentityGroups,contributorPublisher} from "./naval-contribution.ts";
 export type VesselKind="Fleet carrier"|"Aviation / amphibious ship"|"Destroyer / surface combatant"|"Carrier programme";
 export type NavalVessel={id:string;country:string;name:string;className:string;kind:VesselKind;source:string;url:string;note:string};
 const rows:NavalVessel[]=[];
@@ -30,6 +31,7 @@ add("GB","Type 45","Destroyer / surface combatant","Royal Navy class reference",
 add("AU","Hobart","Destroyer / surface combatant","Royal Australian Navy fleet register","https://www.navy.gov.au/capabilities/ships-boats-and-submarines",["HMAS Hobart","HMAS Brisbane","HMAS Sydney"]);
 add("US","Arleigh Burke","Destroyer / surface combatant","US Navy destroyer class reference","https://www.surflant.usff.navy.mil/Organization/Operational-Forces/Destroyers/Destroyer-Ship-Class-DDG-Info-Page/",["Arleigh Burke class (class entry)"],"Class-level reference; individual fleet roster incomplete.");
 add("US","Zumwalt","Destroyer / surface combatant","US Navy destroyer class reference","https://www.surflant.usff.navy.mil/Organization/Operational-Forces/Destroyers/Destroyer-Ship-Class-DDG-Info-Page/",["Zumwalt class (class entry)"],"Class-level reference; individual fleet roster incomplete.");
+for(const group of contributedIdentityGroups)add(group.country,group.className,group.kind,"USNI News · contributor roster reference (publisher)",contributorPublisher,group.names,"Vessel identity supplied by a contributor on 27 December 2026; not independently verified by OIB. Current status unknown.");
 export const navalRegister=rows;
 export type NavalEngagement={id:string;country:string;vessel:string;month:string;region:string;kind:"Notable port visit"|"International engagement"|"Fleet milestone";summary:string;why:string;source:string;url:string;completed:boolean};
 export const navalEngagements:NavalEngagement[]=[
