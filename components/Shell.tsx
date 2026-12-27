@@ -7,7 +7,7 @@ import OIBMark from "@/components/OIBMark";
 import OIBGlobe from "@/components/OIBGlobe";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Instagram, Facebook, Youtube, Globe2, LayoutDashboard, Crosshair, Zap, ShieldAlert, TrendingUp, Menu, X, Search, Users, Ship, Map, Archive } from "lucide-react";
+import { Instagram, Facebook, Youtube, Globe2, LayoutDashboard, Crosshair, Zap, ShieldAlert, TrendingUp, Menu, X, Search, Users, Ship, Map, Archive, Plane } from "lucide-react";
 import { searchCountries,countryHref,byCode } from "@/lib/countries";
 export const nav = [
   {label:"Global overview",href:"/",icon:LayoutDashboard},
@@ -15,6 +15,7 @@ export const nav = [
   {label:"Country comparison",href:"/compare",icon:TrendingUp},
   {label:"Geopolitical",href:"/topics/geopolitical",icon:Globe2},
   {label:"Military monitor",href:"/topics/military",icon:Crosshair},
+  {label:"Air & maritime advisories",href:"/advisories",icon:Plane},
   {label:"Surface combatants",href:"/naval",icon:Ship},
   {label:"Iran & Hormuz",href:"/topics/iran-hormuz",icon:Ship},
   {label:"Russia–Ukraine war",href:"/topics/russia-ukraine",icon:Crosshair},
