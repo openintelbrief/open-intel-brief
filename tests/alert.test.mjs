@@ -79,3 +79,32 @@ test("Reviewed media contributes 60% relative domain weight; duplicate coverage 
  assert.match(mediaOnly.confidence,/Very low/);
  assert.equal(calculateAlert([{...report,level:2},primary[0]],now,"AU").domains[0].sourceWeight,1);
 });
+
+test("corroborated strategic escalation adds a bounded GAL adjustment; independent crises not article volume",()=>{
+ const fixture=(publisher,eventId="crisis-a",extra={})=>({...all(2)[0],id:publisher+eventId,level:3,countryLevel:3,countries:["AU","NZ"],sourceType:"media",url:"https://example.test/"+publisher+eventId,strategicEscalation:{eventId,publisher,directlyExposedCountries:["AU"]},...extra});
+ const a=fixture("Reuters"),b=fixture("AFP"),c=fixture("AP");
+ const base=all(2);const pair=[...base,a,b];
+ const r=calculateAlert(pair,now);
+ assert.equal(r.strategicAdjustment,.2);assert.equal(r.strategicEscalations.length,1);
+ assert.equal(calculateAlert([...pair,c],now).score,r.score);
+ assert.equal(calculateAlert([...base,a,{...b,strategicEscalation:a.strategicEscalation}],now).strategicAdjustment,0);
+ assert.equal(calculateAlert([...base,a,{...b,url:a.url}],now).strategicAdjustment,0);
+ assert.equal(calculateAlert([...base,a,{...b,reviewed:false}],now).strategicAdjustment,0);
+ assert.equal(calculateAlert([...base,a,{...b,date:"2026-12-18T00:00:00Z"}],now).strategicAdjustment,0);
+ assert.equal(calculateAlert([...base,a,{...b,date:"2026-12-27T00:00:00Z"}],now).strategicAdjustment,0);
+ assert.equal(calculateAlert([a,b],now).level,null);
+ assert.equal(calculateAlert([a,b],now).strategicAdjustment,0);
+ assert.equal(calculateAlert([...pair,fixture("Reuters","crisis-b"),fixture("AFP","crisis-b",{sourceType:"official"}),fixture("Reuters","crisis-c"),fixture("AFP","crisis-c")],now).strategicAdjustment,.5);
+ assert.equal(calculateAlert([...all(3),a,b],now).level,3);
+ assert.equal(calculateAlert(pair,now,"AU").level,3);
+ assert.equal(calculateAlert(pair,now,"AU").nationalEscalationFloor,3);
+ assert.equal(calculateAlert(pair,now,"NZ").nationalEscalationFloor,null);
+ assert.equal(calculateAlert([...base,a],now,"AU").nationalEscalationFloor,null);
+});
+test("December 27 Cuba evidence raises scoped watch and NAL plus GAL without severe-crisis override",()=>{
+ const t=Date.parse("2026-12-27T02:30:00Z"),global=alertSnapshot(t),cuba=alertSnapshot(t,"CU");
+ assert.equal(global.level,3);assert.equal(global.baseScore,2.36);assert.equal(global.score,2.56);
+ assert.equal(cuba.level,3);assert.equal(cuba.nationalEscalationFloor,3);
+ assert.equal(alertSnapshot(t,"US").nationalEscalationFloor,null);
+ assert.equal(global.systemicApproved,false);
+});

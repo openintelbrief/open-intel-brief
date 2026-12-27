@@ -17,7 +17,7 @@ const conflictIds:Record<string,string[]>={
 const shortNames:Record<string,string>={"iran-hormuz":"Iran / Strait of Hormuz",gaza:"Israel / Palestine",drc:"DR Congo conflict"};
 export const riskWatches:Watch[]=[
  ...conflicts.map(c=>({id:c.slug,label:shortNames[c.slug]??c.name,href:c.href,group:"conflicts" as const,country:c.code,ids:conflictIds[c.slug],national:true})),
- {id:"cuba-us",label:"US–Cuba tensions",href:"/countries/cu",country:"CU",group:"conflicts",ids:["us-cuba-tensions-20261224"],national:true},
+ {id:"cuba-us",label:"US–Cuba tensions",href:"/countries/cu",country:"CU",group:"conflicts",ids:["us-cuba-tensions-20261224","us-cu-escalation-reuters-20261226","us-cu-escalation-afp-20261225","us-cu-pressure-20261226"],national:true},
  {id:"haiti",label:"Haiti crisis",href:"/countries/ht",country:"HT",group:"conflicts",ids:["ocha-national-HT-20261223"],national:true},
  {id:"afghanistan",label:"Afghanistan crisis",href:"/countries/af",country:"AF",group:"conflicts",ids:["ocha-national-AF-20261223"],national:true},
  {id:"geopolitics",label:"Geopolitical tensions",href:"/topics/geopolitical",group:"topics",domains:["geopolitics"]},

@@ -32,3 +32,9 @@ test("conflict rating is explicitly scoped and source weights break equal-level 
  const a=watchRisk(cyber,[{...fixture,id:"media",sourceType:"media"},{...fixture,id:"official"}],now);
  assert.equal(a.evidence.sourceWeight,1);
 });
+
+test("updated Cuba watch is elevated on reviewed, dated evidence",()=>{
+ const watch=watchRiskOverview(Date.parse("2026-12-27T02:30:00Z")).find(w=>w.id==="cuba-us");
+ assert.equal(watch.level,3);
+ assert.ok(watch.evidence.url);
+});
