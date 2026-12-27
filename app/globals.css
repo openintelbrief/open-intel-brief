@@ -251,3 +251,6 @@ html{scroll-padding-top:80px}
 .country-risk-radar:hover .country-risk-radar-title{color:#e0e8c8}
 @media(max-width:680px){.hero-row.country-hero{grid-template-columns:minmax(0,1fr) minmax(0,43%);gap:8px;align-items:center}.country-risk-radar-legend{font-size:8px}.country-risk-radar-title{font-size:9px}}
 .advisory-map .map-canvas svg{aspect-ratio:auto}.advisory-map .map-tools{margin:12px 0}.advisory-map .brief-card{margin:6px 0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Compact, keyboard-accessible methodology disclosures. */
+.disclosure-note{margin:5px 0 8px;color:#a9b69c;font-size:11px;line-height:1.5;min-width:0}.disclosure-note>summary{cursor:pointer;padding:7px 0;min-height:32px;color:#c0cdae;overflow-wrap:anywhere}.disclosure-note>summary:hover{color:#e5e9c9}.disclosure-note>summary:focus-visible{outline:2px solid #60c6c0;outline-offset:3px}.disclosure-note[open]>summary{color:#dce3b9}.disclosure-note>.source-note{margin:5px 0 8px}.disclosure-note .source-note a{text-decoration:underline;color:#c5d5af}.disclosure-status{margin:5px 0!important;font-size:11px;line-height:1.45}@media(max-width:680px){.disclosure-note>summary{min-height:36px;padding:8px 0}}
