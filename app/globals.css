@@ -231,3 +231,9 @@ body{background-image:repeating-linear-gradient(0deg,#7ca77505 0px,#7ca77505 1px
 .sidebar-bottom .oib-social-links{margin-top:12px}
 .oib-x{font:18px/1 sans-serif}
 footer{flex-wrap:wrap;align-items:center}
+
+/* Keep OIB navigation available while reading long briefs and dashboards.
+   The mobile navigation drawer (20) and backdrop (19) remain above it. */
+.topbar{position:sticky;top:0;z-index:18;box-shadow:0 3px 12px #0003}
+html{scroll-padding-top:80px}
+#country-alert{scroll-margin-top:0}
