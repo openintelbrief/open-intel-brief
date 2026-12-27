@@ -3,12 +3,12 @@ import OIBGlobe from "./OIBGlobe";
 import {watchRiskOverview} from "@/lib/watch-risk";
 import {alertLevels} from "@/lib/alert-levels";
 import {hormuzMarker,countryMarker} from "@/lib/location-markers";
-export default function WatchRiskOverview({now}:{now:number}){
- const rows=watchRiskOverview(now);
+export default function WatchRiskOverview({now,group}:{now:number;group?:"conflicts"|"topics"}){
+ const rows=watchRiskOverview(now).filter(r=>!group||r.group===group);
  return <section className="panel watch-risk-panel" aria-labelledby="watch-risk-title">
- <div className="watch-risk-heading"><h2 id="watch-risk-title">Global risk overview</h2><Link className="text-link" href="/methodology#watch-risk">Methodology</Link></div>
+ <div className="watch-risk-heading"><h2 id="watch-risk-title">{group==="conflicts"?"Conflict & crisis watches":"Global risk overview"}</h2><Link className="text-link" href="/methodology#watch-risk">Methodology</Link></div>
  <p className="watch-risk-note">Provisional · GAL scale · assessed {new Date(now).toISOString().slice(0,10)} UTC</p>
- {(["conflicts","topics"] as const).map(group=><div className="watch-risk-group" key={group}><h3>{group==="conflicts"?"Conflicts & regional crises":"Global intelligence domains"}</h3><div className="watch-risk-grid">{rows.filter(r=>r.group===group).sort((a,b)=>(b.level??0)-(a.level??0)).map(r=>{
+ {(["conflicts","topics"] as const).filter(g=>!group||g===group).map(group=><div className="watch-risk-group" key={group}><h3>{group==="conflicts"?"Conflicts & regional crises":"Global intelligence domains"}</h3><div className="watch-risk-grid">{rows.filter(r=>r.group===group).sort((a,b)=>(b.level??0)-(a.level??0)).map(r=>{
  const level=alertLevels.find(l=>l.level===r.level);
  return <Link key={r.id} href={r.href} className="watch-risk-row" style={{borderLeftColor:level?.color??"#75806f"}} aria-label={r.label+": "+(level?level.level+" "+level.label:"Unrated – insufficient evidence")}>
  <span className="watch-risk-label">{r.label}</span><span className="watch-risk-level" style={{color:level?.color??"#a2ab9e"}}>{level?<><b>{level.level}</b> {level.label}</>:<>— Unrated</>}</span>

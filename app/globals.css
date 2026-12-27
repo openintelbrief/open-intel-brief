@@ -254,3 +254,11 @@ html{scroll-padding-top:80px}
 
 /* Compact, keyboard-accessible methodology disclosures. */
 .disclosure-note{margin:5px 0 8px;color:#a9b69c;font-size:11px;line-height:1.5;min-width:0}.disclosure-note>summary{cursor:pointer;padding:7px 0;min-height:32px;color:#c0cdae;overflow-wrap:anywhere}.disclosure-note>summary:hover{color:#e5e9c9}.disclosure-note>summary:focus-visible{outline:2px solid #60c6c0;outline-offset:3px}.disclosure-note[open]>summary{color:#dce3b9}.disclosure-note>.source-note{margin:5px 0 8px}.disclosure-note .source-note a{text-decoration:underline;color:#c5d5af}.disclosure-status{margin:5px 0!important;font-size:11px;line-height:1.45}@media(max-width:680px){.disclosure-note>summary{min-height:36px;padding:8px 0}}
+
+/* Six primary destinations; local links retain their own URLs and scroll on mobile. */
+.section-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 20px;padding:0 0 10px;border-bottom:1px solid #455741}
+.section-tabs a{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap;padding:7px 10px;border:1px solid #495d43;border-radius:2px;color:#b6c4a6;background:#172219;font:12px "DM Mono","Courier New",monospace}
+.section-tabs a:hover{color:#ece8c6;background:#273727}
+.section-tabs .section-tab-active{color:#e5ebc4;background:#34472d;border-color:#9aac7b}
+.security-watches{scroll-margin-top:85px}
+@media(max-width:680px){.section-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;margin-bottom:14px;padding-bottom:8px}.section-tabs a{min-height:40px;flex:none;font-size:11px}}

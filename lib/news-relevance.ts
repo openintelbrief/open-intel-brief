@@ -1,7 +1,7 @@
 // Conservative headline/topic classification. No operational detail enrichment.
-export type NewsScope="world"|"geopolitical"|"military"|"energy"|"economy"|"stability"|"cyber"|"ukraine"|"hormuz";
-type TopicScope=Exclude<NewsScope,"world">;
-type Item={title:string;category?:string;topic?:string;summary?:string;countries?:string[];scopeTags?:TopicScope[]};
+export type NewsScope="world"|"security"|"geopolitical"|"military"|"energy"|"economy"|"stability"|"cyber"|"ukraine"|"hormuz";
+type TopicScope=Exclude<NewsScope,"world"|"security">;
+type Item={title:string;category?:string;topic?:string;summary?:string;countries?:string[];scopeTags?:Exclude<NewsScope,"world">[]};
 const patterns={
  military:/\b(?:military(?![- ](?:backed|led|run|appointed))|armed forces|armed conflict|conflict-related (?:development|report)|clashes|fighting|airstrikes?|armed hostilities|hostilities|wars?|wartime|defen[cs]e|NATO|ceasefires?|peacekeeping|disarmament|arms control|security alliance|conflict-related displacement)\b/i,
  geopolitical:/\b(?:diplomac\w*|diplomatic|foreign polic\w*|foreign minister|international relations|summit|bilateral|multilateral|sanctions?|trade truce|trade agreement|peace talks|peace conference|peace negotiations|ceasefire talks|peace process|elections?|territorial dispute|international court|UN Security Council|state visit|regional talks|regional security|diplomatic report|tensions|treaty|recognition of|cross-border cooperation)\b/i,
@@ -12,7 +12,7 @@ const patterns={
 };
 const categoryScopes:Record<string,TopicScope>={Military:"military",Geopolitics:"geopolitical",Energy:"energy",Economy:"economy","Civil stability":"stability",Cyber:"cyber",Policy:"geopolitical"};
 export function relevanceTags(item:Item):TopicScope[]{
- if(item.scopeTags)return item.scopeTags;
+ if(item.scopeTags)return item.scopeTags.filter((tag):tag is TopicScope=>tag!=="security");
  const text=item.title+" "+(item.summary??"");const cat=item.category??item.topic??"";
  const tags=new Set<TopicScope>();
  for(const [key,pattern] of Object.entries(patterns))if(pattern.test(text))tags.add(key as TopicScope);
@@ -25,7 +25,7 @@ export function relevanceTags(item:Item):TopicScope[]{
  if(gulf&&(tags.has("military")||tags.has("geopolitical")||tags.has("energy"))||bypass&&tags.has("energy")&&/\b(?:shipping|transit|export|pipeline|chokepoint|strait|bypass)\b/i.test(text))tags.add("hormuz");
  return [...tags];
 }
-export function newsMatchesScope(item:Item,scope:NewsScope){return scope==="world"||relevanceTags(item).includes(scope);}
+export function newsMatchesScope(item:Item,scope:NewsScope){if(scope==="world")return true;const tags=relevanceTags(item);return scope==="security"?tags.includes("geopolitical")||tags.includes("military"):tags.includes(scope);}
 export function isPolicyHeadline(title:string){return /\b(?:ratif(?:y|ies|ied|ication)|(?:sign|signs|signed|adopt|adopts|adopted|approve|approves|approved|propose|proposes|proposed|negotiate|negotiates|negotiated|urge|urges|urged|call(?:s|ed)? for)\b.{0,85}\b(?:treaty|convention|legislation|bill|agreement|regulation|framework|policy|law)|(?:treaty|convention|bill)\b.{0,50}\b(?:ratification|adopted|approved|signed))\b/i.test(title);}
 export function primaryCategory(title:string,kind:string){
  if(isPolicyHeadline(title))return "Policy";
@@ -35,5 +35,5 @@ export function primaryCategory(title:string,kind:string){
  for(const [tag,name] of [["cyber","Cyber"],["energy","Energy"],["stability","Civil stability"],["military","Military"],["geopolitical","Geopolitics"],["economy","Economy"]] as const)if(tags.includes(tag))return name;
  return "World";
 }
-export const topicScopes:Record<string,NewsScope>={geopolitical:"geopolitical",military:"military",energy:"energy",economy:"economy",stability:"stability",cyber:"cyber","russia-ukraine":"ukraine","iran-hormuz":"hormuz"};
-export const newsTitles:Record<NewsScope,string>={world:"Global newswire",geopolitical:"Geopolitical newswire",military:"Military & defence newswire",energy:"Energy & infrastructure newswire",economy:"Economic newswire",stability:"Civil stability newswire",cyber:"Cyber newswire",ukraine:"Russia–Ukraine newswire",hormuz:"Iran & Hormuz newswire"};
+export const topicScopes:Record<string,NewsScope>={security:"security",geopolitical:"geopolitical",military:"military",energy:"energy",economy:"economy",stability:"stability",cyber:"cyber","russia-ukraine":"ukraine","iran-hormuz":"hormuz"};
+export const newsTitles:Record<NewsScope,string>={world:"Global newswire",security:"Geopolitics & security newswire",geopolitical:"Geopolitical newswire",military:"Military & defence newswire",energy:"Energy & infrastructure newswire",economy:"Economic newswire",stability:"Civil stability newswire",cyber:"Cyber newswire",ukraine:"Russia–Ukraine newswire",hormuz:"Iran & Hormuz newswire"};

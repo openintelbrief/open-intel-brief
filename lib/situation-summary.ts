@@ -15,6 +15,7 @@ export const conflictContext:Record<string,SituationSummary>={
 };
 const countryConflict:Record<string,string>={CD:"drc",SD:"sudan",ET:"sudan-ethiopia",YE:"yemen",MM:"myanmar",PS:"gaza",IL:"gaza",UA:"russia-ukraine",RU:"russia-ukraine",IR:"iran-hormuz"};
 const topicFallback:Record<string,SituationSummary>={
+ security:context("Diplomacy, international tensions and strategic conflict reporting inform regional stability. Review dated developments and humanitarian consequences rather than interpreting headlines as verified events.","OIB methodology","/methodology"),
  geopolitical:context("International diplomatic developments and humanitarian pressures can change regional stability without establishing that tensions have escalated or eased. The brief prioritises reviewed developments and separates them from unverified headlines.","UN News","https://news.un.org/en/"),
  military:context("International conflicts and defence policy developments can affect civilian security and regional stability. This monitor focuses on strategic public reporting and historical defence expenditure, not operational tracking.","SIPRI military expenditure","https://www.sipri.org/databases/milex"),
  energy:context("Energy supply, inventories and retail availability affect household costs and essential infrastructure. Published stock and price observations are dated, so a reported disruption does not by itself establish a nationwide shortage.","US EIA","https://www.eia.gov/"),
@@ -43,7 +44,7 @@ export function topicSummary(topic:string,items:BriefItem[],now:number):Situatio
    const geography:Record<string,string>={drc:"Democratic Republic of the Congo","sudan-ethiopia":"Sudan · Ethiopia",yemen:"Yemen · Saudi Arabia",sudan:"Sudan",myanmar:"Myanmar",gaza:"Palestine · Israel","russia-ukraine":"Russia · Ukraine","iran-hormuz":"Iran · Strait of Hormuz"};
    return recent?.date&&base.date&&recent.date>base.date?recent:{...base,geography:geography[topic]};
  }
- const primary:Record<string,string[]>={geopolitical:["Geopolitics"],military:["Military"],energy:["Energy"],cyber:["Cyber"],stability:["Civil stability"],economy:["Economy"],incidents:["Cyber","Energy","Civil stability"]};
+ const primary:Record<string,string[]>={security:["Geopolitics","Military","Policy"],geopolitical:["Geopolitics"],military:["Military"],energy:["Energy"],cyber:["Cyber"],stability:["Civil stability"],economy:["Economy"],incidents:["Cyber","Energy","Civil stability"]};
  const relevant=items.filter(i=>!primary[topic]||primary[topic].includes(i.topic));
  const week=relevant.filter(i=>Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000);
  const places=new Set(week.flatMap(i=>reportCountries(i.countries,i.title)));
