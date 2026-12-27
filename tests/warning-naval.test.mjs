@@ -45,3 +45,15 @@ test("dated contributor observations expire after 28 days and unknown stays unkn
  assert.equal(recentFleetObservations(Date.parse("2027-01-19T00:00:00Z")).length,0);
  assert.equal(recentFleetObservations(Date.parse("2026-12-01T00:00:00Z")).length,0);
 });
+
+import {parseMaradAdvisories,currentRegionalReports,referencedMaritimeRegions,regionalSeed} from "../lib/maritime-regions.ts";
+test("regional advisories map only named broad regions, active and within 28 days",()=>{
+ const now=Date.parse("2026-12-27T00:00:00Z");
+ const html="<h2>Active Advisories</h2><table><tr><td>2026-017-Gulf of Guinea-security advisory</td><td>Active</td><td>12/22/2026</td><td>06/20/2027</td></tr><tr><td>2026-016-Caribbean-security advisory</td><td>Active</td><td>11/20/2026</td><td>06/20/2027</td></tr><tr><td>2026-018-Baltic Sea-security advisory</td><td>Cancelled</td><td>12/22/2026</td><td>06/20/2027</td></tr></table>";
+ const rows=parseMaradAdvisories(html,now);
+ assert.equal(rows.length,1);assert.equal(rows[0].region,"Gulf of Guinea");assert.equal(rows[0].kind,"official-advisory");
+ assert.deepEqual(referencedMaritimeRegions("Shipping costs in the Red Sea and Strait of Hormuz"),["Red Sea / Gulf of Aden","Persian Gulf / Hormuz"]);
+ assert.equal(currentRegionalReports(regionalSeed,Date.parse("2027-02-01T00:00:00Z")).length,0);
+ assert.ok(new Set(currentRegionalReports(regionalSeed,now).map(r=>r.region)).size>=6);
+ assert.throws(()=>parseMaradAdvisories("<html>Access denied</html>",now));
+});
