@@ -1,4 +1,5 @@
 import type {BriefItem} from "./brief.ts";
+import {selectGlobalDevelopments} from "./editorial-priority.ts";
 import {reportCountries,reportGeography} from "./report-geography.ts";
 import type {EconomicResponse} from "./indicators.ts";
 export type SituationSummary={text:string;source:string;url:string;date?:string;timestamp?:string;geography?:string;basis:"Reviewed report"|"Dated context"|"Annual data"|"Coverage note"};
@@ -31,12 +32,7 @@ export function reviewedSummary(items:BriefItem[],now:number):SituationSummary|u
  const i=sorted[0];if(!i)return;
  return {text:sentence(i.summary)+" "+sentence(i.why),source:i.source,url:i.url,date:i.date.slice(0,10),timestamp:i.date,basis:"Reviewed report",geography:reportGeography(i.countries,i.title)};
 }
-export function globalDevelopments(items:BriefItem[],now:number):BriefItem[]{
- const recent=items.filter(i=>i.reviewed&&i.url&&i.summary&&i.why&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000).sort((a,b)=>b.date.localeCompare(a.date));
- const picked:BriefItem[]=[];const seen=new Set<string>();
- for(const item of recent){if(item.countries.some(c=>seen.has(c)))continue;picked.push(item);item.countries.forEach(c=>seen.add(c));if(picked.length===3)break;}
- return picked;
-}
+export function globalDevelopments(items:BriefItem[],now:number):BriefItem[]{return selectGlobalDevelopments(items,now);}
 export function topicSummary(topic:string,items:BriefItem[],now:number):SituationSummary{
  const base=conflictContext[topic];
  if(base){

@@ -1,12 +1,13 @@
 import {headlineMarkers} from "./location-markers.ts";
 import {isPolicyHeadline} from "./news-relevance.ts";
 import {plain,suitableHeadline} from "./feed-parsers.ts";
+import type {EditorialSignificance,EditorialEvidenceConfidence} from "./editorial-priority.ts";
 export type Severity='unrated'|'low'|'moderate'|'high'|'critical';
 export const severityLabels:Record<Severity,string>={unrated:'Not rated',low:'Low',moderate:'Moderate',high:'High',critical:'Critical'};
 export const severityGuide:Record<Severity,string>={unrated:'Insufficient evidence, allegation or incident under investigation.',low:'Limited confirmed impact; no meaningful loss of service or sensitive-data exposure reported.',moderate:'Documented but limited interruption or limited non-sensitive data impact.',high:'Substantial disruption, sensitive-data exposure or significant confirmed financial impact.',critical:'Confirmed severe, widespread or prolonged loss of essential services or serious public harm.'};
 export type Evidence='company-confirmed'|'official-statement'|'news-reported'|'under-investigation'|'indexed';
 export type ReportSource={name:string;url:string};
-export type IncidentReport={id:string;countries:string[];topics:('cyber'|'grocery'|'fuel'|'protest')[];name:string;summary:string;date:string;dateType:'reported'|'indexed';status:Evidence;severity:Severity;reason:string;sources:ReportSource[];mode:'reviewed'|'automatic'};
+export type IncidentReport={id:string;countries:string[];topics:('cyber'|'grocery'|'fuel'|'protest')[];name:string;summary:string;date:string;dateType:'reported'|'indexed';status:Evidence;severity:Severity;reason:string;sources:ReportSource[];mode:'reviewed'|'automatic';significance?:EditorialSignificance;evidenceConfidence?:EditorialEvidenceConfidence};
 import {mediaPublishers} from "./source-types.ts";
 export const publishers:Record<string,string>={...mediaPublishers,"news.un.org":"UN News"};
 export function publisher(url:string):{domain:string;name:string;url:string}|undefined{try{const u=new URL(url);const domain=publishers[u.hostname]?u.hostname:u.hostname.replace(/^(?:www[1-3]?|amp|edition|news|m)\./,'');if(u.protocol!=="https:"||u.username||u.password||!publishers[domain])return;u.hash='';return {domain,name:publishers[domain],url:u.href};}catch{return;}}

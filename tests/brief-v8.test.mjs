@@ -56,3 +56,35 @@ test("global developments prioritise recent reviewed, distinct geographic subjec
  const countries=picks.flatMap(i=>i.countries);
  assert.equal(new Set(countries).size,countries.length);
 });
+
+
+import {compareEditorialPriority,selectGlobalDevelopments} from "../lib/editorial-priority.ts";
+import {fromReports,fromNews,editorialBriefs} from "../lib/brief.ts";
+const clock=Date.parse("2026-12-27T10:00:00Z");
+function item(id,significance,evidenceConfidence,hours,countries,extra={}){
+ return {id,title:id,significance,evidenceConfidence,date:new Date(clock-hours*3600000).toISOString(),countries,url:"https://example.com/"+id,summary:"Dated, reviewed report.",why:"Documented consequences.",watch:"Official updates.",source:"Example",topic:"World",confidence:"Attributed",reviewed:true,...extra};
+}
+test("editorial priority ranks significance, confidence, then recency",()=>{
+ const rows=[item("new-moderate","moderate","high",1,["AU"]),item("older-high","high","moderate",36,["US"]),item("new-high","high","moderate",2,["CU"]),item("stronger-evidence","high","high",72,["UA"])];
+ assert.deepEqual(rows.slice().sort(compareEditorialPriority).map(i=>i.id),["stronger-evidence","new-high","older-high","new-moderate"]);
+ assert.deepEqual(selectGlobalDevelopments(rows,clock).map(i=>i.id),["stronger-evidence","new-high","older-high"]);
+});
+test("global selection requires reviewed, assessed, recent evidence and never treats missing fields as low importance",()=>{
+ const rows=[item("only-eligible","moderate","moderate",1,["AU"]),item("unreviewed","critical","high",1,["US"],{reviewed:false}),item("not-assessed",undefined,"high",1,["GB"]),item("low","low","high",1,["DE"]),item("uncorroborated","critical","low",1,["FR"]),item("old","critical","high",169,["NO"]),item("future","critical","high",-1,["SE"]),item("missing-source","high","high",2,["CA"],{url:""}),item("missing-why","high","high",2,["BR"],{why:" "})];
+ assert.deepEqual(selectGlobalDevelopments(rows,clock).map(i=>i.id),["only-eligible"]);
+ assert.equal(selectGlobalDevelopments(rows.filter(i=>i.id!=="only-eligible"),clock).length,0);
+});
+test("same-tier geographic diversity and development grouping do not displace stronger reports",()=>{
+ const rows=[item("lead","critical","high",5,["US","CU"],{developmentKey:"crisis"}),item("related","high","high",1,["CU"],{developmentKey:"crisis"}),item("strong-overlap","high","high",2,["US"]),item("different-moderate","moderate","high",1,["AU"]),item("same-tier-diverse","high","high",3,["UA"])];
+ assert.deepEqual(selectGlobalDevelopments(rows,clock).map(i=>i.id),["lead","same-tier-diverse","strong-overlap"]);
+});
+test("existing editorial and incident assessments are explicit; automatic sources never inherit significance",()=>{
+ assert.ok(editorialBriefs.every(i=>i.significance&&i.evidenceConfidence));
+ assert.ok(reviewedIncidents.every(i=>i.significance&&i.evidenceConfidence));
+ const reviewed=fromReports(reviewedIncidents);
+ assert.equal(reviewed.find(i=>i.id==="au-nz-woolworths-20261221").significance,"high");
+ assert.equal(reviewed.find(i=>i.id==="us-navient-20261224").significance,"unassessed");
+ const auto=fromReports([{...reviewedIncidents[0],mode:"automatic"}])[0];assert.equal(auto.significance,undefined);assert.equal(auto.evidenceConfidence,undefined);
+ const raw=fromNews([{id:"headline",title:"Unconfirmed report",url:"https://example.com/headline",published:"2026-12-26T00:00:00Z",dateType:"published",source:"Example",category:"World",countries:["US"]}])[0];
+ assert.equal(raw.reviewed,false);assert.equal(raw.significance,undefined);assert.equal(raw.evidenceConfidence,undefined);
+});
