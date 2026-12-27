@@ -271,3 +271,9 @@ html{scroll-padding-top:80px}
 .editorial-significance-low{color:#d1d8c4;border-color:#74816c;background:#27302a}
 .editorial-significance-unassessed,.editorial-evidence{color:#b7c5b1;border-color:#52624e;background:transparent}
 .situation-summary .editorial-ranking-note{font-size:10px;color:#a5b49c;margin:6px 0 0}
+/* Keep the homepage map high on the page, with its supporting controls compact by default. */
+.home-world-map{margin:0 0 14px;min-width:0}
+.world-panel .map-options{margin:5px 0 0}
+.world-panel .map-options>summary{font-size:12px;line-height:1.55}
+.world-panel .map-options-caption{color:#a9b69c;font-size:10px}
+.world-panel .map-options[open]>summary{border-bottom:1px solid #40513d}
