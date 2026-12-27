@@ -1,8 +1,7 @@
 import Link from "next/link";
-import {alertLevels,calculateAlert,getAlertEvidence} from "@/lib/alert";
+import {alertLevels,type calculateAlert} from "@/lib/alert";
 import {countryAlertSummary} from "@/lib/country-alerts";
-export default function CountryAlertCard({code,name,now}:{code:string;name:string;now:number}){
- const data=calculateAlert(getAlertEvidence(),now,code);
+export default function CountryAlertCard({code,name,data}:{code:string;name:string;data:ReturnType<typeof calculateAlert>}){
  const summary=countryAlertSummary(data);
  const level=alertLevels.find(l=>l.level===summary.level);
  return <Link className="panel country-alert-card" href={"/alerts?country="+code.toLowerCase()+"#country-alert"} aria-label={name+" national alert assessment: "+(level?level.level+" "+level.label:"insufficient coverage")}>

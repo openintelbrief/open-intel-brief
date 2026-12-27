@@ -237,3 +237,16 @@ footer{flex-wrap:wrap;align-items:center}
 .topbar{position:sticky;top:0;z-index:18;box-shadow:0 3px 12px #0003}
 html{scroll-padding-top:80px}
 #country-alert{scroll-margin-top:0}
+
+/* Compact national risk radar: the country title stays left and the six-domain graph stays right. */
+.hero-row.country-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:center;gap:14px}
+.country-hero-identity{min-width:0}
+.country-hero-identity h1{overflow-wrap:anywhere}
+.country-hero-identity .large-code{margin-top:12px}
+.country-risk-radar{display:block;justify-self:end;width:100%;max-width:220px;min-width:0;padding:4px 0;color:#becbb0;font-family:"DM Mono",monospace}
+.country-risk-radar-title{display:flex;justify-content:space-between;gap:4px;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#b9ca9e}
+.country-risk-radar-title span{color:#a2b296}
+.country-risk-radar svg{display:block;width:100%;height:auto;overflow:visible}
+.country-risk-radar-legend{display:block;text-align:center;font-size:9px;line-height:1.25;color:#a5b69b}
+.country-risk-radar:hover .country-risk-radar-title{color:#e0e8c8}
+@media(max-width:680px){.hero-row.country-hero{grid-template-columns:minmax(0,1fr) minmax(0,43%);gap:8px;align-items:center}.country-risk-radar-legend{font-size:8px}.country-risk-radar-title{font-size:9px}}
