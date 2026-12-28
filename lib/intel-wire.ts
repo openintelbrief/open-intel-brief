@@ -1,5 +1,6 @@
 import {editorialBriefs,fromReports,type BriefItem} from "./brief.ts";
-import {isRoutineNonIntelNews} from "./news-relevance.ts";
+import {isRoutineNonIntelNews,newsMatchesScope} from "./news-relevance.ts";
+import type {NewsItem} from "./feed-parsers.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
 export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;dateType?:BriefItem["dateType"]};
@@ -16,7 +17,7 @@ export function wireStatus(i:Pick<BriefItem,"title"|"confidence"|"evidenceConfid
 export function isConflictRelated(i:Pick<BriefItem,"title"|"summary"|"topic">):boolean{
  const text=i.title+" "+i.summary;
  if(i.topic==="Cyber")return false;
- return /\b(?:armed conflict|armed clashes?|armed hostilities|border clashes?|border fighting|border tensions|ceasefire|air strikes?|airstrikes?|military intervention|military action|military strikes?|military involvement|military escalation|military operations?|naval confrontation|hostilities|fighting|shelling|missile strikes?|drone strikes?|bombardment|invasion|warfare|war|combat|cross-border attacks?|cross-border strikes?)\b/i.test(text);
+ return /\b(?:conflict-related development|explosions?|armed conflict|armed clashes?|armed hostilities|border clashes?|border fighting|border tensions|ceasefire|air strikes?|airstrikes?|military intervention|military action|military strikes?|military involvement|military escalation|military operations?|naval confrontation|hostilities|fighting|shelling|missile strikes?|drone strikes?|bombardment|invasion|warfare|war|combat|cross-border attacks?|cross-border strikes?)\b/i.test(text);
 }
 export function selectIntelWire(items:BriefItem[],now:number,incidentIds:ReadonlySet<string>=new Set()):WireItem[]{
  const seen=new Set<string>();const out:WireItem[]=[];
@@ -32,8 +33,20 @@ export function selectIntelWire(items:BriefItem[],now:number,incidentIds:Readonl
  }
  return out;
 }
-// Only reviewed editorial entries and reviewed incident snapshots; raw indexed headlines are not promoted.
-export function publishedIntelWire(now=Date.now()):WireItem[]{
+// Only recent, directly published, strategically relevant publisher signals may be displayed automatically.
+// They are not editorial reviews and never enter the Key Global Developments selection.
+export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
+ const material=/\b(?:conflict-related development|regional security and diplomatic report|explosions?|ceasefire|armed conflict|armed clashes?|border tensions|diplomatic tensions|diplomatic crisis|ambassador|sanctions?|peace talks|mediation|military intervention|military action|security crisis|election results?|presidential election|coup|emergency declaration|evacuations?|humanitarian crisis|data breach(?:es)?|cyber[- ]?attack\w*|ransomware|essential service disruption|major outage)\b/i;
+ return items.filter(i=>i.dateType==="published"&&(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isRoutineNonIntelNews(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&material.test(i.title)&&(i.strategic||newsMatchesScope(i,"security")||newsMatchesScope(i,"cyber")||i.category==="Civil stability")).map(i=>({
+  id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"The named publisher reports this development. OIB has not yet independently checked the underlying claim.",why:"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published"
+ }));
+}
+export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):WireItem[]{
  const incidents=fromReports(reviewedIncidents);
- return selectIntelWire([...editorialBriefs,...incidents],now,new Set(incidents.map(i=>i.id)));
+ const curated=selectIntelWire([...editorialBriefs,...incidents],now,new Set(incidents.map(i=>i.id)));
+ const key=(s:string)=>s.toLowerCase().replace(/^verification pending\s*[:—–-]?\s*/i,"").replace(/[^\p{L}\p{N}]/gu,"");
+ // Prefer reviewed entries for the identical URL/headline even if an automatic feed later republishes it.
+ const seenUrls=new Set(curated.map(i=>i.url)),seenTitles=new Set(curated.map(i=>key(i.title)));
+ const leads=publisherWireItems(publisherLeads,now).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).filter(i=>{const label=key(i.title);if(seenUrls.has(i.url)||seenTitles.has(label))return false;seenUrls.add(i.url);seenTitles.add(label);return true;});
+ return [...curated,...leads].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id)).slice(0,10);
 }
