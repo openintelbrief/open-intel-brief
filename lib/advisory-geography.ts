@@ -25,3 +25,9 @@ export const advisoryRegions:Record<string,{point:[number,number];countries:stri
 export function advisoryRelation(i:Advisory,code:string):"named"|"regional"|undefined{
  const r=advisoryRegions[i.region];return r?.countries.includes(code)?"named":r?.nearby?.includes(code)?"regional":undefined;
 }
+
+// Named applicability takes precedence over nearby regional context in a multi-country watch.
+export function advisoryScopeRelation(i:Advisory,codes:readonly string[]):"named"|"regional"|undefined{
+ const relations=codes.map(code=>advisoryRelation(i,code));
+ return relations.includes("named")?"named":relations.includes("regional")?"regional":undefined;
+}
