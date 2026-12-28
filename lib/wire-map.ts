@@ -32,3 +32,15 @@ export function wireMapTargets(item:GeographicWireItem|null|undefined):WireMapTa
  };
  return {countryCodes,conflictSlugs:conflicts.filter(c=>matches[c.slug]).map(c=>c.slug)};
 }
+
+// A matched conflict report uses the existing conflict reference in place of
+// country outlines. A separate non-conflict report can still outline that country.
+export function wireMapFeedTargets(items:readonly GeographicWireItem[]):WireMapTargets{
+ const countries=new Set<string>(),conflicts=new Set<string>();
+ for(const item of items){
+  const targets=wireMapTargets(item);
+  if(targets.conflictSlugs.length)for(const slug of targets.conflictSlugs)conflicts.add(slug);
+  else for(const code of targets.countryCodes)countries.add(code);
+ }
+ return {countryCodes:[...countries],conflictSlugs:[...conflicts]};
+}

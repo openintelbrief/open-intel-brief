@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {wireMapTargets} from "../lib/wire-map.ts";
+import {wireMapTargets,wireMapFeedTargets} from "../lib/wire-map.ts";
 import {selectIntelWire,publisherWireItems} from "../lib/intel-wire.ts";
 import {readFileSync} from "node:fs";
 const item=(title,countries,conflictRelated=false,summary="")=>({title,countries,conflictRelated,summary});
@@ -27,10 +27,21 @@ test("editorial and pending publisher wire payloads carry broad country geograph
  const lead={id:"p",title:"Explosions reported in Beirut",url:"https://example.test/p",published:date,source:"Example",region:"Middle East",category:"Civil stability",sourceType:"media",dateType:"published",countries:["LB"]};
  const pending=publisherWireItems([lead],now)[0];assert.equal(pending.status,"Verification Pending");assert.deepEqual(pending.countries,["LB"]);
 });
-test("map and wire share the active report; overlay does not replace heat fills and respects reduced motion",()=>{
+test("map uses the current set across carousel rotation and drops removed reports",()=>{
+ const cuba=item("US–Cuba tensions",["CU","US"],true),yemen=item("Yemen hostilities",["YE"],true);
+ const belgium=item("Belgium cyber incident",["BE"]),repeat=item("Cuba fuel pressure",["CU"]);
+ assert.deepEqual(wireMapFeedTargets([cuba,yemen,belgium,repeat]),{countryCodes:["CU","US","BE"],conflictSlugs:["yemen"]});
+ assert.deepEqual(wireMapFeedTargets([yemen,belgium]),{countryCodes:["BE"],conflictSlugs:["yemen"]});
+ assert.deepEqual(wireMapFeedTargets([]),{countryCodes:[],conflictSlugs:[]});
+});
+test("wire publishes the feed; map pulses the plus only and respects reduced motion",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const page=read("app/page.tsx"),wire=read("components/IntelWire.tsx"),map=read("components/WorldMap.tsx"),css=read("app/globals.css");
- assert.match(page,/<WireMapProvider initialItem=/);assert.match(wire,/publishActiveWire\?\.\(item\?\?null\)/);
- assert.match(map,/wireMapTargets\(activeWire\)/);assert.match(map,/fill:color\(heat\[c.code\]\?\?0\)/);
- assert.match(map,/wirePending\?"map-wire-pending"/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.map-wire-outline,\.map-wire-zone\{animation:none/);
+ assert.ok(page.includes("<WireMapProvider initialItems={wire}>"));
+ assert.ok(wire.includes("publishWireItems?.(items)"));
+ assert.ok(map.includes("wireMapFeedTargets(wireItems)"));
+ assert.ok(map.includes("fill:color(heat[c.code]??0)"));
+ assert.ok(map.includes('className={wireConflicts.has(c.slug)?"map-wire-plus":undefined}'));
+ assert.ok(!map.includes("map-wire-caption")&&!map.includes("map-wire-zone"));
+ assert.ok(css.includes("@media(prefers-reduced-motion:reduce){.map-wire-outline,.map-wire-plus{animation:none"));
 });

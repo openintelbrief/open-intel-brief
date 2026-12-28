@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from "react";
 import {ChevronLeft,ChevronRight,Pause,Play,X} from "lucide-react";
 import type {WireItem} from "@/lib/intel-wire";
-import {usePublishActiveWire} from "@/components/WireMapSync";
+import {usePublishWireItems} from "@/components/WireMapSync";
 import {reportTime} from "@/lib/report-time";
 import ReportTimestamp from "@/components/ReportTimestamp";
 import styles from "./IntelWire.module.css";
@@ -16,8 +16,8 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
  const [movement,setMovement]=useState<-1|0|1>(0),[pressed,setPressed]=useState(false),[dragX,setDragX]=useState(0),[returning,setReturning]=useState(false);
  const gesture=useRef<{id:number;x:number;y:number;dragged:boolean}|null>(null),suppressClick=useRef(false),interaction=useRef(false),latestId=useRef(initialItems[0]?.id);
  const index=Math.max(0,items.findIndex(i=>i.id===activeId)),item=items[index];
- const publishActiveWire=usePublishActiveWire();
- useEffect(()=>{publishActiveWire?.(item??null);},[item,publishActiveWire]);
+ const publishWireItems=usePublishWireItems();
+ useEffect(()=>{publishWireItems?.(items);},[items,publishWireItems]);
  const pointerBusy=pressed||movement!==0||returning;
  const stopped=paused||hovered||focused||expanded||pointerBusy;
  useEffect(()=>{interaction.current=hovered||focused||expanded||pointerBusy||paused;},[hovered,focused,expanded,pointerBusy,paused]);
