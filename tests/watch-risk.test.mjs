@@ -38,3 +38,10 @@ test("updated Cuba watch is elevated on reviewed, dated evidence",()=>{
  assert.equal(watch.level,3);
  assert.ok(watch.evidence.url);
 });
+
+test("the Cuba watch cites the presidential announcement and remains Elevated",()=>{
+ const row=watchRiskOverview(Date.parse("2026-12-28T08:20:00Z")).find(r=>r.id==="cuba-us");
+ assert.equal(row.level,3);
+ assert.match(row.evidence.reason,/US president announced a military strike in Havana/);
+ assert.match(row.evidence.url,/precision-strike-against-cuba-2026-12-28/);
+});
