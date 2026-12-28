@@ -14,3 +14,5 @@ test("fresh breaking publisher leads are shown only as pending, with original da
 test("explosion reports retain broad geographical context but not cause claims or tactical details",()=>{
  const signal=strategicHeadline("Explosions rock Beirut amid disputed claims of strikes");assert.ok(signal?.strategic);assert.deepEqual(signal.countries,["LB"]);assert.equal(signal.title,"Explosions reported · Lebanon; cause unconfirmed");
 });
+
+test("rolling liveblogs are not treated as discrete recent articles, duplicate election headlines are grouped",()=>{const a={...row,id:"e1",title:"Serbia presidential election results announced",url:"https://example.test/news/e1"},b={...a,id:"e2",title:"Serbian presidential election winner declared",url:"https://example.test/news/e2"},blog={...row,id:"blog",url:"https://example.test/liveblog/today"};assert.equal(publisherWireItems([blog],now).length,0);assert.equal(publishedIntelWire(now,[a,b]).filter(i=>i.title.includes("presidential election")).length,1);assert.equal(strategicHeadline("Explosion reported in Beirut").category,"Civil stability");});

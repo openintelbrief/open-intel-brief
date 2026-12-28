@@ -49,7 +49,8 @@ export function strategicHeadline(title:string):{title:string;countries:string[]
  if(maritimeSecurity&&codes.length){const label="Maritime security / trade report · "+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");return {title:label,countries:codes,category:"Military",scopeTags:["military","geopolitical"],strategic:true,maritimeSecurity:true};}
  // Explosion reports may be promoted only as broad country-level early-warning signals, without claims about cause or responsibility.
  if(codes.length&&(/\bexplosions?\b/i.test(title)||/\bblasts?\b/i.test(title)&&/\b(?:fire|smoke|detonation|heard|rocked|rock|explosion)\b/i.test(title))&&!/\b(?:sports?|box office|sales|profits|population|growth|music|celebrity|AI innovation|online popularity|prices)\b/i.test(title)){
-  const label="Explosions reported · "+codes.slice(0,3).map(c=>byCode(c)?.name??c).join(" / ")+"; cause unconfirmed";return {title:label,countries:codes,category:"Military",scopeTags:["military","geopolitical"],strategic:true};
+  const conflict=/\b(?:military|airstrikes?|armed conflict|ceasefire|strikes?|hostilities)\b/i.test(title);
+  const label="Explosions reported · "+codes.slice(0,3).map(c=>byCode(c)?.name??c).join(" / ")+"; cause unconfirmed";return {title:label,countries:codes,category:conflict?"Military":"Civil stability",scopeTags:conflict?["military","geopolitical"]:["stability"],strategic:true};
  }
  const violent=/\b(?:airstrikes?|strikes?|shelling|missiles?|drones?|attacks?|clashes?|fighting|hostilities|bombing|incursion|warships?|aircraft carriers?|submarines?|destroyers?|frigates?|military deployment|troops?|armed forces|military action|naval|USS|HMS|INS|HMAS|deployment)\b/i.test(title);
  const tactical=/\b(?:warships?|aircraft carriers?|submarines?|frigates?|destroyers?|troops?|military deployment|ship movements?|spotted|positioned|deployed|naval|USS|HMS|INS|HMAS|deployment)\b/i.test(title);
