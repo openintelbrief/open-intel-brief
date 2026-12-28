@@ -1,4 +1,4 @@
-import {editorialBriefs,fromReports,type BriefItem} from "./brief.ts";
+import {editorialBriefs,fromReports,publisherArticleKey,type BriefItem} from "./brief.ts";
 import {isRoutineNonIntelNews} from "./news-relevance.ts";
 import {headlineCountryCodes,type NewsItem} from "./feed-parsers.ts";
 import {isAcuteWireEvent,isMaterialWireEvent,isWireNonEvent} from "./wire-eligibility.ts";
@@ -62,6 +62,8 @@ export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):
  // Group only a few unambiguous recurring same-event headline variants; keep unrelated events separate.
  const eventKey=(s:string)=>{const t=s.toLowerCase(),countries=headlineCountryCodes(s).sort().join("|");if(countries&&/\bpresidential election\b/.test(t))return "presidential-election:"+countries;if(countries&&/\b(?:lawmakers?|congress(?:ional)?|parliament(?:ary)?)\b/.test(t)&&/\bmilitary (?:action|intervention)\b/.test(t)&&/\b(?:warn|oppose|opposition|reject|against)\w*\b/.test(t))return "legislative-intervention-opposition:"+countries;const m=s.match(/^(?:Regional security and diplomatic report|Conflict-related development) · (.+)$/i);return m?m[0].split(" · ")[0].toLowerCase()+":"+m[1].split(" / ").map(x=>x.trim()).sort().join("|").toLowerCase():null;};
  const seenEvents=new Set(curated.map(i=>eventKey(i.title)).filter(Boolean));
- const leads=publisherWireItems(publisherLeads,now).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).filter(i=>{const label=key(i.title),event=eventKey(i.title);if(seenUrls.has(i.url)||seenTitles.has(label)||event&&seenEvents.has(event))return false;seenUrls.add(i.url);seenTitles.add(label);if(event)seenEvents.add(event);return true;});
+ const visibleReviewedIds=new Set(curated.filter(i=>i.status!=="Verification Pending").map(i=>i.id));
+ const supersededUrls=new Set(editorialBriefs.filter(i=>visibleReviewedIds.has(i.id)).flatMap(i=>i.supersedesPublisherUrls??[]).map(publisherArticleKey));
+ const leads=publisherWireItems(publisherLeads,now).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).filter(i=>{const label=key(i.title),event=eventKey(i.title);if(supersededUrls.has(publisherArticleKey(i.url))||seenUrls.has(i.url)||seenTitles.has(label)||event&&seenEvents.has(event))return false;seenUrls.add(i.url);seenTitles.add(label);if(event)seenEvents.add(event);return true;});
  return [...curated,...leads].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id)).slice(0,MAX_WIRE_ITEMS);
 }

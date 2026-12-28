@@ -4,7 +4,7 @@ import {sourceTypeForUrl} from "./source-types";
 import type {NewsItem} from "./feed-parsers";
 import {relevanceTags,isRoutineNonIntelNews} from "./news-relevance";
 import {feedSources,mediaFeedSources,parseNews,dedupeNews,broadRegion} from "./feed-parsers";
-import {editorialBriefs,fromReports} from "./brief";
+import {editorialBriefs,fromReports,publisherArticleKey} from "./brief";
 import {reviewedIncidents} from "./incident-snapshots";
 import {unstable_cache} from "next/cache";
 const collectPublisherNews=unstable_cache(async()=>{
@@ -36,7 +36,9 @@ export async function collectNews(){
  const dated:NewsItem[]=dedupeNews([...editorialBriefs,...fromReports(reviewedIncidents)].filter(i=>Date.parse(i.date)>=age&&Date.parse(i.date)<=now).map(i=>({id:i.id,title:i.title,url:i.url,published:i.date,dateType:"reviewed",source:"OIB reviewed · "+i.source,sourceType:sourceTypeForUrl(i.url),region:broadRegion(i.countries,"Global"),category:i.topic,strategic:(i.topic==="Military"||i.topic==="Geopolitics")&&(i.significance==="high"||i.significance==="critical"),countries:i.countries,scopeTags:relevanceTags({title:i.title,topic:i.topic,summary:i.summary,countries:i.countries})})));
  // Retain explicitly dated reviewed reports alongside current publisher metadata.
  const reviewedUrls=new Set(dated.map(i=>i.url));
- const retained=dedupeNews([...publisher.items.filter(i=>!reviewedUrls.has(i.url)),...dated]);
+ const visibleReviewedIds=new Set(dated.map(i=>i.id));
+ const supersededUrls=new Set(editorialBriefs.filter(i=>visibleReviewedIds.has(i.id)).flatMap(i=>i.supersedesPublisherUrls??[]).map(publisherArticleKey));
+ const retained=dedupeNews([...publisher.items.filter(i=>!reviewedUrls.has(i.url)&&!supersededUrls.has(publisherArticleKey(i.url))),...dated]);
 
  return {...publisher,items:retained};
 }

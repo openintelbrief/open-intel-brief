@@ -57,3 +57,13 @@ test("wire RSS uses every section and original headline before rewrites; broader
  assert.ok(selected.every(i=>i.wireEligible===true));
  assert.equal(publisherWireItems(selected,now).length,2);
 });
+
+test("a reviewed strike announcement replaces the matched pending item, not unrelated Cuba reports",()=>{
+ const now=Date.parse("2026-12-28T08:55:00Z");
+ const conflicting={id:"duplicate-cuba",title:"Explosions reported · Cuba / United States; cause unconfirmed",url:"https://www.aljazeera.com/video/newsfeed/2026/12/28/smoke-rises-and-explosions-heard-above-cuba-after-us-strikes?traffic_source=rss",published:"2026-12-28T08:35:44.000Z",source:"Al Jazeera",region:"North America",category:"Military",sourceType:"media",dateType:"published",countries:["CU","US"],strategic:true,wireEligible:true};
+ const distinct={...conflicting,id:"distinct-cuba",title:"Cuba declares state of emergency",url:"https://example.test/distinct-cuba"};
+ const rows=publishedIntelWire(now,[conflicting,distinct]);
+ assert.ok(!rows.some(r=>r.id==="publisher:duplicate-cuba"));
+ assert.ok(rows.some(r=>r.id==="publisher:distinct-cuba"));
+ assert.equal(rows.find(r=>r.id==="us-cu-strike-announcement-20261228")?.status,"Source-reported");
+});
