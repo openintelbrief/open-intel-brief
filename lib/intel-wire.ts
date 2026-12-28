@@ -4,7 +4,7 @@ import {headlineCountryCodes,type NewsItem} from "./feed-parsers.ts";
 import {isAcuteWireEvent,isMaterialWireEvent,isWireNonEvent} from "./wire-eligibility.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
-export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;dateType?:BriefItem["dateType"]};
+export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;dateType?:BriefItem["dateType"];countries?:string[]};
 export const MAX_WIRE_ITEMS=50;
 const pending=/\bverification pending\b/i;
 const firstSentence=(s:string)=>Array.from(new Intl.Segmenter("en-AU",{granularity:"sentence"}).segment(s.trim()))[0]?.segment.trim()??"";
@@ -41,7 +41,7 @@ export function selectIntelWire(items:BriefItem[],now:number,incidentIds:Readonl
   const headline=firstSentence(incidentIds.has(i.id)?title+" — "+i.summary:title);
   if(!headline)continue;
   seen.add(key);seen.add(i.url);
-  out.push({id:i.id,headline,title:i.title,summary:i.summary,why:i.why,watch:i.watch,status:wireStatus(i),conflictRelated:isConflictRelated(i),confidence:i.confidence,source:i.source,url:i.url,date:i.date,dateType:i.dateType});
+  out.push({id:i.id,headline,title:i.title,summary:i.summary,why:i.why,watch:i.watch,status:wireStatus(i),conflictRelated:isConflictRelated(i),confidence:i.confidence,source:i.source,url:i.url,date:i.date,dateType:i.dateType,countries:i.countries.length?i.countries:headlineCountryCodes(i.title)});
   if(out.length>=MAX_WIRE_ITEMS)break;
  }
  return out;
@@ -50,7 +50,7 @@ export function selectIntelWire(items:BriefItem[],now:number,incidentIds:Readonl
 // They are not editorial reviews and never enter the Key Global Developments selection.
 export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
  return items.filter(i=>i.dateType==="published"&&(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&(i.wireEligible===true||i.wireEligible===undefined&&isMaterialWireEvent(i))).map(i=>({
-  id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"The named publisher reports this development. OIB has not yet independently checked the underlying claim.",why:"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published"
+  id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"The named publisher reports this development. OIB has not yet independently checked the underlying claim.",why:"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published",countries:i.countries?.length?i.countries:headlineCountryCodes(i.title)
  }));
 }
 export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):WireItem[]{

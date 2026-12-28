@@ -1,0 +1,34 @@
+import type {WireItem} from "./intel-wire.ts";
+import {countries,byCode} from "./countries.ts";
+import {headlineMarkers} from "./location-markers.ts";
+import {conflicts} from "./conflicts.ts";
+
+type GeographicWireItem=Pick<WireItem,"title"|"summary"|"conflictRelated"|"countries">;
+export type WireMapTargets={countryCodes:string[];conflictSlugs:string[]};
+
+// Map references only: use the published wire's broad country tags, or the
+// existing headline matcher for older cached responses. Never infer a position
+// from the publisher's location, military activity or names of military assets.
+export function wireMapTargets(item:GeographicWireItem|null|undefined):WireMapTargets{
+ if(!item)return {countryCodes:[],conflictSlugs:[]};
+ const codes=item.countries?.length?item.countries:headlineMarkers(item.title)
+  .filter(m=>m.kind==="country").flatMap(m=>countries.find(c=>c.name===m.label)?.code??[]);
+ const countryCodes=[...new Set(codes.map(code=>byCode(code)?.code).filter((code):code is string=>!!code))];
+ const has=(code:string)=>countryCodes.includes(code);
+ const text=item.title+" "+item.summary;
+ const relevant=item.conflictRelated||/\b(?:communal violence|armed violence|armed groups?|rebel attacks?|humanitarian crisis|civil war|conflict displacement)\b/i.test(text);
+ // A country can participate in more than one watch. Use specific geography
+ // for overlapping watches rather than pulsing every diamond in that country.
+ const border=has("SD")&&has("ET")&&relevant;
+ const matches:Record<string,boolean>={
+  "russia-ukraine":has("UA")&&relevant,
+  "iran-hormuz":/\bHormuz\b/i.test(text)||(has("IR")&&relevant&&!has("CU")&&!has("PS")&&!has("LB")),
+  "sudan":has("SD")&&relevant&&!border,
+  "sudan-ethiopia":border,
+  "yemen":has("YE")&&relevant,
+  "myanmar":has("MM")&&relevant,
+  "gaza":has("PS")&&relevant,
+  "drc":has("CD")&&relevant,
+ };
+ return {countryCodes,conflictSlugs:conflicts.filter(c=>matches[c.slug]).map(c=>c.slug)};
+}

@@ -304,3 +304,16 @@ html{scroll-padding-top:80px}
  .home-country-shortcut{margin:-2px 0 9px;}
 }
 @media(max-width:360px){.topbar.home-topbar{gap:4px;padding-inline:6px;}.topbar.home-topbar .home-breadcrumb{font-size:11px;}.home-topbar .home-search-toggle{width:32px;height:34px;}}
+
+/* Current Intel Wire geography: separate overlay, never changes heatmap fill. */
+.map-wire-overlay,.map-wire-zone{pointer-events:none;--wire-map-stroke:#f39a8b}
+.map-wire-pending{--wire-map-stroke:#f2c679}
+.map-wire-outline,.map-wire-zone{fill:none;stroke:var(--wire-map-stroke);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linejoin:round;animation:mapWirePulse 2.15s ease-in-out infinite}
+.map-wire-pending .map-wire-outline,.map-wire-zone.map-wire-pending{stroke-dasharray:4 3}
+.map-wire-zone{stroke-width:2.5}
+@keyframes mapWirePulse{0%,100%{opacity:.62}50%{opacity:1}}
+.map-wire-caption{display:flex;gap:7px;align-items:flex-start;color:#d9cbb3;font:11px/1.5 "DM Mono","Courier New",monospace;margin:7px 1px 3px;overflow-wrap:anywhere}
+.map-wire-caption small{display:block;color:#a9b69c;font-size:10px}
+.map-wire-indicator,.heat-legend .map-wire-legend{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;border:2px solid var(--wire-map-stroke,#f39a8b);background:none;margin-top:3px}
+.map-wire-indicator.map-wire-pending{border-style:dashed}
+@media(prefers-reduced-motion:reduce){.map-wire-outline,.map-wire-zone{animation:none;opacity:1}}
