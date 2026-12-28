@@ -308,7 +308,7 @@ html{scroll-padding-top:80px}
 /* Current Intel Wire geography: separate overlay, never changes heatmap fill. */
 .map-wire-overlay{pointer-events:none}
 .map-wire-outline,.map-wire-plus{fill:none;stroke:#f25d57;stroke-linejoin:round;animation:mapWirePulse 2.15s ease-in-out infinite}
-.map-wire-outline{stroke-width:2.4;vector-effect:non-scaling-stroke}
+.map-wire-outline{stroke-width:1.4;vector-effect:non-scaling-stroke}
 .map-wire-plus{stroke-width:3;stroke-linecap:round}
 .heat-legend .map-wire-legend{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;border:2px solid #f25d57;background:none;margin-top:3px}
 @keyframes mapWirePulse{0%,100%{opacity:.28}50%{opacity:1}}
