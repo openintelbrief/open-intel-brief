@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {selectIntelWire,wireStatus,publishedIntelWire} from "../lib/intel-wire.ts";
+import {selectIntelWire,wireStatus,publishedIntelWire,isConflictRelated} from "../lib/intel-wire.ts";
 import {readFileSync} from "node:fs";
 const now=Date.parse("2026-12-28T00:00:00Z");
 const base={id:"a",title:"Diplomatic talks reported. Unrelated sentence.",summary:"Officials reported talks.",why:"Dialogue matters.",watch:"Official statements.",confidence:"Source-reported · ministry",source:"Ministry",url:"https://example.test/a",date:"2026-12-27T00:00:00Z",reviewed:true,evidenceConfidence:"high",countries:[],topic:"Geopolitics"};
@@ -27,4 +27,24 @@ test("homepage wire precedes key global developments and polls its own endpoint 
  assert.match(component,/REFRESH_MS=60000,ROTATION_MS=6000/);
  assert.match(component,/fetch\("\/api\/intel-wire"/);
  assert.doesNotMatch(component,/router\.refresh/);
+});
+
+test("conflict related reports receive a pulse flag without classifying cyber incidents as armed conflict",()=>{
+ assert.equal(isConflictRelated({...base,title:"Ceasefire under pressure after airstrikes"}),true);
+ assert.equal(isConflictRelated({...base,title:"Company reports data breach",topic:"Cyber",summary:"Cyber warfare allegations are unverified."}),false);
+ assert.equal(isConflictRelated({...base,title:"Diplomats meet to discuss trade"}),false);
+ assert.equal(selectIntelWire([{...base,title:"Military action debated"}],now)[0].conflictRelated,true);
+});
+test("wire uses relative report timestamps, pointer gestures and reduced-motion-safe red styling",()=>{
+ const component=readFileSync(new URL("../components/IntelWire.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../components/IntelWire.module.css",import.meta.url),"utf8");
+ assert.match(component,/reportTime\(report.date/);
+ assert.match(component,/onPointerMove=\{onPointerMove\}/);
+ assert.match(component,/setPointerCapture/);
+ assert.match(component,/newestFirst\(data.items\)/);
+ assert.match(css,/touch-action:pan-y/);
+ assert.match(css,/transition:transform 380ms/);
+ assert.match(css,/@keyframes livePulse/);
+ assert.match(css,/@keyframes conflictPulse/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
 });

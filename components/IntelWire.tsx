@@ -1,18 +1,29 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from "react";
 import {ChevronLeft,ChevronRight,Pause,Play,X} from "lucide-react";
 import type {WireItem} from "@/lib/intel-wire";
+import {reportTime} from "@/lib/report-time";
 import ReportTimestamp from "@/components/ReportTimestamp";
 import styles from "./IntelWire.module.css";
 const REFRESH_MS=60000,ROTATION_MS=6000;
+const SLIDE_MS=380;
+const newestFirst=(rows:WireItem[])=>rows.slice().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
+function badgeClass(item:WireItem){return item.status==="Verification Pending"?styles.pending:item.status==="Verified"?styles.verified:styles.reported;}
 export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
- const [items,setItems]=useState(initialItems),[activeId,setActiveId]=useState<string|null>(null);
+ const [items,setItems]=useState(()=>newestFirst(initialItems)),[activeId,setActiveId]=useState<string|null>(null),[clock,setClock]=useState(0);
  const [paused,setPaused]=useState(false),[hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[expanded,setExpanded]=useState(false),[failed,setFailed]=useState(false);
+ const [movement,setMovement]=useState<-1|0|1>(0),[pressed,setPressed]=useState(false),[dragX,setDragX]=useState(0),[returning,setReturning]=useState(false);
+ const gesture=useRef<{id:number;x:number;y:number;dragged:boolean}|null>(null),suppressClick=useRef(false),interaction=useRef(false),latestId=useRef(initialItems[0]?.id);
  const index=Math.max(0,items.findIndex(i=>i.id===activeId)),item=items[index];
- const stopped=paused||hovered||focused||expanded;
+ const pointerBusy=pressed||movement!==0||returning;
+ const stopped=paused||hovered||focused||expanded||pointerBusy;
+ useEffect(()=>{interaction.current=hovered||focused||expanded||pointerBusy||paused;},[hovered,focused,expanded,pointerBusy,paused]);
  useEffect(()=>{
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   if(media.matches)setPaused(true);
+  const tick=()=>setClock(Date.now());tick();
+  const timer=window.setInterval(tick,15000);
+  return()=>window.clearInterval(timer);
  },[]);
  useEffect(()=>{
   let running=true;let controller:AbortController|null=null;
@@ -24,7 +35,12 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
     if(!response.ok)throw Error("Refresh failed");
     const data=await response.json() as {items:WireItem[]};
     if(!Array.isArray(data.items))throw Error("Invalid response");
-    if(running&&!c.signal.aborted){setItems(data.items);setFailed(false);}
+    if(running&&!c.signal.aborted){
+     const sorted=newestFirst(data.items),first=sorted[0]?.id;
+     if(first!==latestId.current&&!interaction.current){setActiveId(first??null);setExpanded(false);}
+     latestId.current=first;
+     setItems(previous=>JSON.stringify(previous)===JSON.stringify(sorted)?previous:sorted);setFailed(false);
+    }
    }catch{if(running&&!c.signal.aborted)setFailed(true);}
    finally{controller=null;}
   }
@@ -36,32 +52,80 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
  },[]);
  useEffect(()=>{
   if(stopped||items.length<2)return;
-  const interval=window.setInterval(()=>{
-   if(document.visibilityState!=="visible")return;
-   setActiveId(id=>items[(Math.max(0,items.findIndex(i=>i.id===id))+1)%items.length].id);
+  const timer=window.setTimeout(()=>{
+   if(document.visibilityState==="visible"){setExpanded(false);setMovement(1);}
   },ROTATION_MS);
-  return()=>window.clearInterval(interval);
+  // Hidden pages may resume rotation after becoming visible, even if no new report arrives.
+  const onVisibility=()=>{if(document.visibilityState==="visible"&&!stopped)setMovement(1);};
+  document.addEventListener("visibilitychange",onVisibility);
+  return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",onVisibility);};
  },[items,stopped]);
- function step(offset:number){if(items.length<2)return;setExpanded(false);setActiveId(items[(index+offset+items.length)%items.length].id);}
- const badge=item?.status==="Verification Pending"?styles.pending:item?.status==="Verified"?styles.verified:styles.reported;
- return <section className={styles.wire} aria-label="OIB intelligence wire" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
+ useEffect(()=>{
+  if(!movement&&!returning)return;
+  const timer=window.setTimeout(()=>{
+   if(movement&&items.length>1)setActiveId(items[(index+movement+items.length)%items.length].id);
+   setMovement(0);setReturning(false);setDragX(0);
+  },SLIDE_MS);
+  return()=>window.clearTimeout(timer);
+ },[movement,returning,index,items]);
+ function step(offset:-1|1){
+  if(items.length<2||pointerBusy)return;
+  setExpanded(false);setMovement(offset);
+ }
+ function onPointerDown(e:ReactPointerEvent<HTMLDivElement>){
+  if(items.length<2||movement!==0||returning||!e.isPrimary||e.button!==0)return;
+  suppressClick.current=false;
+  gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};setPressed(true);
+ }
+ function onPointerMove(e:ReactPointerEvent<HTMLDivElement>){
+  const g=gesture.current;if(!g||g.id!==e.pointerId)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.dragged){
+   if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(dy))return;
+   g.dragged=true;suppressClick.current=true;
+   e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  setDragX(Math.max(-e.currentTarget.clientWidth,Math.min(e.currentTarget.clientWidth,dx)));
+ }
+ function finishPointer(e:ReactPointerEvent<HTMLDivElement>,cancel=false){
+  const g=gesture.current;if(!g||g.id!==e.pointerId)return;
+  gesture.current=null;setPressed(false);
+  if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
+  if(!g.dragged)return;
+  const dx=e.clientX-g.x,threshold=Math.min(65,e.currentTarget.clientWidth*.18);
+  if(!cancel&&Math.abs(dx)>=threshold&&items.length>1){setExpanded(false);setMovement(dx<0?1:-1);}
+  else setReturning(true);
+  setDragX(0);
+ }
+ function renderSlide(report:WireItem,slot:"previous"|"current"|"next"){
+  const current=slot==="current",date=reportTime(report.date,report.dateType??"reported",clock);
+  const age=date.relative?date.relative.replace(/ minutes? ago$/," min ago").replace(/ hours? ago$/," hr ago"):date.absolute;
+  return <div key={slot+":"+report.id} className={`${styles.slide} ${current&&report.conflictRelated?styles.conflictPulse:""} ${current?"":styles.side}`} aria-hidden={!current}>
+   <span className={`${styles.badge} ${badgeClass(report)}`}>{report.status}</span>
+   <button type="button" tabIndex={current?0:-1} className={styles.headline} aria-expanded={current&&expanded} aria-controls="intel-wire-details" onClick={()=>{if(!current)return;setActiveId(report.id);setExpanded(v=>!v);}}>{report.headline}</button>
+   <span className={styles.meta}><span className={styles.source} title={report.source}>{report.source}</span><time className={styles.age} dateTime={report.date} title={date.label+" · "+date.absolute}>{age}</time></span>
+  </div>;
+ }
+ return <section className={styles.wire} aria-label="OIB intelligence wire" onPointerEnter={e=>{if(e.pointerType==="mouse")setHovered(true);}} onPointerLeave={e=>{if(e.pointerType==="mouse")setHovered(false);}} onFocusCapture={e=>setFocused(e.target.matches(":focus-visible"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
   <div className={styles.bar}>
-   <div className={styles.brand}><span aria-hidden="true" className={styles.dot}/>OIB INTEL WIRE</div>
-   {item?<div className={styles.viewport}><div className={styles.slide} key={item.id}>
-    <span className={`${styles.badge} ${badge}`}>{item.status}</span>
-    <button type="button" className={styles.headline} aria-expanded={expanded} aria-controls="intel-wire-details" onClick={()=>{setActiveId(item.id);setExpanded(v=>!v);}}>{item.headline}</button>
-    <span className={styles.meta}>{item.source} · <time dateTime={item.date}>{item.date.slice(8,10)}/{item.date.slice(5,7)}</time></span>
-   </div></div>:<span className={styles.empty}>No recent reviewed reports available.</span>}
+   <div className={styles.brand}><span className={`${styles.live} ${failed?styles.stale:""}`} title={failed?"Last refresh failed; retained reports shown":"Live display · checks newly published OIB reports every minute"}><span aria-hidden="true" className={styles.dot}/>{failed?"STALE":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
+   {item?<div className={`${styles.viewport} ${pressed?styles.grabbing:""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={e=>finishPointer(e)} onPointerCancel={e=>finishPointer(e,true)} onLostPointerCapture={e=>finishPointer(e,true)} onPointerLeave={e=>{if(gesture.current&&!gesture.current.dragged)finishPointer(e,true);}} onClickCapture={e=>{if(suppressClick.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>
+    <div className={`${styles.track} ${movement||returning?styles.sliding:""}`} style={{transform:`translate3d(calc(${-100-movement*100}% + ${dragX}px),0,0)`}}>
+     {renderSlide(items[(index-1+items.length)%items.length],"previous")}
+     {renderSlide(item,"current")}
+     {renderSlide(items[(index+1)%items.length],"next")}
+    </div>
+   </div>:<span className={styles.empty}>No recent reviewed reports available.</span>}
    <div className={styles.controls} role="group" aria-label="Intelligence wire controls">
     <span className={styles.counter}>{failed?"Refresh failed":items.length?index+1+"/"+items.length:"—"}</span>
-    <button type="button" aria-label="Previous report" onClick={()=>step(-1)} disabled={items.length<2}><ChevronLeft size={15}/></button>
+    <button type="button" aria-label="Previous report" onClick={()=>step(-1)} disabled={items.length<2||pointerBusy}><ChevronLeft size={15}/></button>
     <button type="button" aria-label={paused?"Resume rotation":"Pause rotation"} aria-pressed={paused} onClick={()=>setPaused(v=>!v)} disabled={items.length<2}>{paused?<Play size={13}/>:<Pause size={13}/>}</button>
-    <button type="button" aria-label="Next report" onClick={()=>step(1)} disabled={items.length<2}><ChevronRight size={15}/></button>
+    <button type="button" aria-label="Next report" onClick={()=>step(1)} disabled={items.length<2||pointerBusy}><ChevronRight size={15}/></button>
    </div>
   </div>
   {expanded&&item&&<div id="intel-wire-details" className={styles.detail}>
    <div className={styles.detailHead}><strong>{item.title}</strong><button type="button" aria-label="Close intelligence brief" onClick={()=>setExpanded(false)}><X size={16}/></button></div>
-   <div className={styles.detailMeta}><span className={`${styles.badge} ${badge}`}>{item.status}</span><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/></div>
+   <div className={styles.detailMeta}><span className={`${styles.badge} ${badgeClass(item)}`}>{item.status}</span><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/></div>
    <p>{item.summary}</p><p><b>Why it matters:</b> {item.why}</p><p><b>Watch next:</b> {item.watch}</p>
    <small>{item.confidence}</small><a href={item.url} target="_blank" rel="noreferrer">Read original source · {item.source}</a>
   </div>}
