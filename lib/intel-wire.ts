@@ -4,6 +4,7 @@ import {headlineCountryCodes,type NewsItem} from "./feed-parsers.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
 export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;dateType?:BriefItem["dateType"]};
+export const MAX_WIRE_ITEMS=50;
 const pending=/\bverification pending\b/i;
 const firstSentence=(s:string)=>Array.from(new Intl.Segmenter("en-AU",{granularity:"sentence"}).segment(s.trim()))[0]?.segment.trim()??"";
 export function wireStatus(i:Pick<BriefItem,"title"|"confidence"|"evidenceConfidence">):WireStatus{
@@ -30,7 +31,7 @@ export function selectIntelWire(items:BriefItem[],now:number,incidentIds:Readonl
   if(!headline)continue;
   seen.add(key);seen.add(i.url);
   out.push({id:i.id,headline,title:i.title,summary:i.summary,why:i.why,watch:i.watch,status:wireStatus(i),conflictRelated:isConflictRelated(i),confidence:i.confidence,source:i.source,url:i.url,date:i.date,dateType:i.dateType});
-  if(out.length===10)break;
+  if(out.length>=MAX_WIRE_ITEMS)break;
  }
  return out;
 }
@@ -52,5 +53,5 @@ export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):
  const eventKey=(s:string)=>{const t=s.toLowerCase(),countries=headlineCountryCodes(s).sort().join("|");if(countries&&/\bpresidential election\b/.test(t))return "presidential-election:"+countries;if(countries&&/\b(?:lawmakers?|congress(?:ional)?|parliament(?:ary)?)\b/.test(t)&&/\bmilitary (?:action|intervention)\b/.test(t)&&/\b(?:warn|oppose|opposition|reject|against)\w*\b/.test(t))return "legislative-intervention-opposition:"+countries;const m=s.match(/^(?:Regional security and diplomatic report|Conflict-related development) · (.+)$/i);return m?m[0].split(" · ")[0].toLowerCase()+":"+m[1].split(" / ").map(x=>x.trim()).sort().join("|").toLowerCase():null;};
  const seenEvents=new Set(curated.map(i=>eventKey(i.title)).filter(Boolean));
  const leads=publisherWireItems(publisherLeads,now).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).filter(i=>{const label=key(i.title),event=eventKey(i.title);if(seenUrls.has(i.url)||seenTitles.has(label)||event&&seenEvents.has(event))return false;seenUrls.add(i.url);seenTitles.add(label);if(event)seenEvents.add(event);return true;});
- return [...curated,...leads].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id)).slice(0,10);
+ return [...curated,...leads].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id)).slice(0,MAX_WIRE_ITEMS);
 }
