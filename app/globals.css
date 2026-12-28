@@ -313,3 +313,10 @@ html{scroll-padding-top:80px}
 .heat-legend .map-wire-legend{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;border:2px solid #f25d57;background:none;margin-top:3px}
 @keyframes mapWirePulse{0%,100%{opacity:.28}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.map-wire-outline,.map-wire-plus{animation:none;opacity:1}}
+
+/* Reviewed OIB assessments: independent editorial completion, not a risk or verification rating. */
+.editorial-assessment-complete{gap:4px;white-space:normal;color:#d5edb8;border-color:#8daa69;background:#253b22;overflow-wrap:anywhere}
+.editorial-assessment-complete svg{flex:none}
+.oib-assessment{border:1px solid #8daa69;border-left:3px solid #adca87;background:#1b2c20;padding:10px 12px;margin:10px 0;min-width:0;overflow-wrap:anywhere}
+.oib-assessment-heading{display:block;font:600 11px/1.4 "DM Mono",monospace;letter-spacing:.04em;color:#d5edb8;margin-bottom:5px}
+.oib-assessment p,.brief-card .oib-assessment p,.situation-summary .oib-assessment p{margin:0;color:#e3edda;line-height:1.6}
