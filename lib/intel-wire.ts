@@ -1,6 +1,7 @@
 import {editorialBriefs,fromReports,type BriefItem} from "./brief.ts";
-import {isRoutineNonIntelNews,newsMatchesScope} from "./news-relevance.ts";
+import {isRoutineNonIntelNews} from "./news-relevance.ts";
 import {headlineCountryCodes,type NewsItem} from "./feed-parsers.ts";
+import {isAcuteWireEvent,isMaterialWireEvent,isWireNonEvent} from "./wire-eligibility.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
 export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;dateType?:BriefItem["dateType"]};
@@ -21,9 +22,19 @@ export function isConflictRelated(i:Pick<BriefItem,"title"|"summary"|"topic">):b
  if(i.topic==="Military"&&/\bexplosions?\b/i.test(text))return true;
  return /\b(?:conflict-related development|armed conflict|armed clashes?|armed hostilities|border clashes?|border fighting|border tensions|ceasefire|air strikes?|airstrikes?|military intervention|military action|military strikes?|military involvement|military escalation|military operations?|naval confrontation|hostilities|fighting|shelling|missile strikes?|drone strikes?|bombardment|invasion|warfare|war|combat|cross-border attacks?|cross-border strikes?)\b/i.test(text);
 }
+// Reviewed significant events can remain visible longer than unreviewed publisher leads.
+// Low/unassessed items are not important news, except immediate, concrete emergencies explicitly
+// flagged as pending by an editor (uncertainty about cause is not a reason to hide the event).
+function reviewedWireEligible(i:BriefItem,now:number,incidentIds:ReadonlySet<string>):boolean{
+ const age=now-Date.parse(i.date);
+ if(!Number.isFinite(age)||age<0||isWireNonEvent({title:i.title,url:i.url})||!i.reviewed)return false;
+ if(i.significance==="critical"||i.significance==="high")return age<=48*3600000&&(i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
+ if(i.significance==="moderate")return age<=24*3600000&&(i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
+ return !incidentIds.has(i.id)&&age<=6*3600000&&wireStatus(i)==="Verification Pending"&&isAcuteWireEvent(i.title)&&isMaterialWireEvent({title:i.title,url:i.url});
+}
 export function selectIntelWire(items:BriefItem[],now:number,incidentIds:ReadonlySet<string>=new Set()):WireItem[]{
  const seen=new Set<string>();const out:WireItem[]=[];
- const fresh=items.filter(i=>i.reviewed&&!isRoutineNonIntelNews(i)&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&i.summary.trim()&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
+ const fresh=items.filter(i=>reviewedWireEligible(i,now,incidentIds)&&!isRoutineNonIntelNews(i)&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&i.summary.trim()&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
  for(const i of fresh){
   const key=i.developmentKey??i.id;if(seen.has(key)||seen.has(i.url))continue;
   const title=i.title.replace(/^\[?Verification Pending\]?\s*[:—–-]?\s*/i,"").trim();
@@ -38,8 +49,7 @@ export function selectIntelWire(items:BriefItem[],now:number,incidentIds:Readonl
 // Only recent, directly published, strategically relevant publisher signals may be displayed automatically.
 // They are not editorial reviews and never enter the Key Global Developments selection.
 export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
- const material=/\b(?:conflict-related development|regional security and diplomatic report|explosions?|ceasefire|armed conflict|armed clashes?|border tensions|diplomatic tensions|diplomatic crisis|ambassador|sanctions?|peace talks|mediation|military intervention|military action|security crisis|election results?|presidential election|coup|emergency declaration|evacuations?|humanitarian crisis|data breach(?:es)?|cyber[- ]?attack\w*|ransomware|essential service disruption|major outage)\b/i;
- return items.filter(i=>i.dateType==="published"&&(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&!/(?:\/liveblog\/|\/live\/|\/live-updates\/)/i.test(i.url)&&i.title.trim()&&!isRoutineNonIntelNews(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&material.test(i.title)&&(i.strategic||newsMatchesScope(i,"security")||newsMatchesScope(i,"cyber")||i.category==="Civil stability")).map(i=>({
+ return items.filter(i=>i.dateType==="published"&&(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&(i.wireEligible===true||i.wireEligible===undefined&&isMaterialWireEvent(i))).map(i=>({
   id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"The named publisher reports this development. OIB has not yet independently checked the underlying claim.",why:"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published"
  }));
 }

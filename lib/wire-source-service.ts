@@ -6,8 +6,8 @@ export const breakingPublisherFeed=unstable_cache(async()=>{
  const batches=await Promise.all(rapidSources.map(async s=>{
   try{const r=await fetch(s.url,{next:{revalidate:60},signal:AbortSignal.timeout(6000),headers:{Accept:"application/rss+xml, application/atom+xml, application/xml, text/xml","User-Agent":"OpenIntelBrief/1.0 (public source reader)"}});
    if(!r.ok)return [] as NewsItem[];const body=await r.text();if(body.length>3_000_000)return [];
-   return parseNews(body,s);
+   return parseNews(body,s,Date.now(),true);
   }catch{return [] as NewsItem[];}
  }));
  return dedupeNews(batches.flat());
-},["oib-breaking-publisher-wire-v1"],{revalidate:60});
+},["oib-breaking-publisher-wire-v2"],{revalidate:60});

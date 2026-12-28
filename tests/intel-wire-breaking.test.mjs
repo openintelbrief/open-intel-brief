@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {publishedIntelWire,publisherWireItems} from "../lib/intel-wire.ts";
-import {strategicHeadline} from "../lib/feed-parsers.ts";
+import {strategicHeadline,parseNews,mediaFeedSources} from "../lib/feed-parsers.ts";
 import {selectGlobalDevelopments} from "../lib/editorial-priority.ts";
 import {editorialBriefs} from "../lib/brief.ts";
 const now=Date.parse("2026-12-28T01:20:00Z");
@@ -16,4 +16,44 @@ test("explosion reports retain broad geographical context but not cause claims o
 });
 
 test("rolling liveblogs are not treated as discrete recent articles, duplicate election headlines are grouped",()=>{const a={...row,id:"e1",title:"Serbia presidential election results announced",url:"https://example.test/news/e1"},b={...a,id:"e2",title:"Serbian presidential election winner declared",url:"https://example.test/news/e2"},blog={...row,id:"blog",url:"https://example.test/liveblog/today"};assert.equal(publisherWireItems([blog],now).length,0);assert.equal(publishedIntelWire(now,[a,b]).filter(i=>i.title.includes("presidential election")).length,1);assert.equal(strategicHeadline("Explosion reported in Beirut").category,"Civil stability");});
-test("combined live wire rotates up to fifty distinct newest-first publisher and reviewed stories",()=>{const leads=Array.from({length:60},(_,n)=>({...row,id:"lead-"+n,url:"https://example.test/breaking/"+n,title:"Diplomatic tensions reported in development "+n,published:new Date(now-(n+1)*1000).toISOString()}));const wire=publishedIntelWire(now,[...leads,{...leads[0]}]);assert.equal(wire.length,50);assert.equal(wire[0].id,"publisher:lead-0");assert.equal(wire.at(-1).id,"publisher:lead-49");assert.ok(wire.every((i,n)=>n===0||Date.parse(wire[n-1].date)>=Date.parse(i.date)));assert.ok(wire.every(i=>i.status==="Verification Pending"));assert.equal(new Set(wire.map(i=>i.url)).size,50);});
+test("combined live wire rotates up to fifty distinct newest-first publisher and reviewed stories",()=>{const leads=Array.from({length:60},(_,n)=>({...row,id:"lead-"+n,url:"https://example.test/breaking/"+n,title:"Sudan recalls ambassador amid diplomatic tensions "+n,published:new Date(now-(n+1)*1000).toISOString()}));const wire=publishedIntelWire(now,[...leads,{...leads[0]}]);assert.equal(wire.length,50);assert.equal(wire[0].id,"publisher:lead-0");assert.equal(wire.at(-1).id,"publisher:lead-49");assert.ok(wire.every((i,n)=>n===0||Date.parse(wire[n-1].date)>=Date.parse(i.date)));assert.ok(wire.every(i=>i.status==="Verification Pending"));assert.equal(new Set(wire.map(i=>i.url)).size,50);});
+
+test("live wire fails closed on commentary, explainers, routine news and generic security keywords",()=>{
+ const cases=[
+ "The card or cash dilemma in the cyber attack world",
+ "How to protect your business during a cyberattack",
+ "Why sanctions could change the global economy",
+ "Analysis: Sudan recalls ambassador amid tensions",
+ "Opinion: the future of the ceasefire",
+ "Diplomatic tensions and an uncertain future",
+ "Cyberattack risk increases as companies consider payment options",
+ "Conflict-related development · Lebanon",
+ "Regional security and diplomatic report · Sudan",
+ "Could military intervention happen in Cuba?",
+ "Government announces annual diplomatic summit",
+ ];
+ const rejected=cases.map((title,n)=>({...row,id:"r"+n,title,url:"https://example.test/news/"+n}));
+ rejected.push({...row,title:"Vodafone confirms UK customer data breach",url:"https://example.test/opinion/vodafone"});
+ assert.equal(publisherWireItems(rejected,now).length,0);
+ const accepted=["Vodafone confirms UK customer data breach","Electrolux says cyberattack may impact 18,000 customers","Sudan recalls ambassador to Ethiopia","CARICOM offers to mediate between Cuba and the US","Sudan declares Ethiopia an aggressor state","Serbia presidential election results announced","Explosions reported in Lebanon","Government issues tsunami warning"];
+ assert.equal(publisherWireItems(accepted.map((title,n)=>({...row,id:"a"+n,title,url:"https://example.test/news/a"+n})),now).length,accepted.length);
+});
+test("wire RSS uses every section and original headline before rewrites; broader news feed still retains non-wire stories",()=>{
+ const source=mediaFeedSources.find(s=>s.id==="abc-world");
+ const stamp="2026-12-28T01:18:00Z";
+ const entries=[
+ {title:"The card or cash dilemma in the cyber attack world",path:"dilemma",sections:["Cyber Security"]},
+ {title:"Why explosions are reported in Beirut",path:"explainer",sections:["World"]},
+ {title:"Sudan recalls ambassador amid diplomatic tensions",path:"comment",sections:["World","Opinion"]},
+ {title:"Vodafone confirms UK customer data breach",path:"opinion-folder",sections:["News Analysis"]},
+ {title:"Electrolux says cyberattack may affect 18,000 customers",path:"electrolux",sections:["News","Cyber Security"]},
+ {title:"Explosions reported in Beirut",path:"explosions",sections:["World"]},
+ ];
+ const xml="<rss><channel>"+entries.map(i=>"<item><title>"+i.title+"</title><link>https://www.abc.net.au/news/"+i.path+"</link><pubDate>"+stamp+"</pubDate>"+i.sections.map(s=>"<category>"+s+"</category>").join("")+"</item>").join("")+"</channel></rss>";
+ const normal=parseNews(xml,source,now);
+ assert.ok(normal.some(i=>i.title.includes("card or cash dilemma")));
+ const selected=parseNews(xml,source,now,true);
+ assert.deepEqual(selected.map(i=>i.url.split("/").at(-1)),["electrolux","explosions"]);
+ assert.ok(selected.every(i=>i.wireEligible===true));
+ assert.equal(publisherWireItems(selected,now).length,2);
+});

@@ -29,8 +29,8 @@ test("retained reports and archive display exclude routine content",()=>{
  assert.deepEqual(filterArchive(news.map(i=>({...i,firstSeen:stamp,lastSeen:stamp})),{country:"",category:"",query:"",days:0,reviewed:false,page:1},now).map(i=>i.title),[relevant.title]);
  assert.ok(combineBriefs(news,[],now).every(i=>!isRoutineNonIntelNews(i)));
 });
-test("one wire handles pending X reporting and excludes even reviewed sports",()=>{
+test("wire excludes unassessed generic pending X reporting and even reviewed sports",()=>{
  const base={title:"Verification Pending — Diplomatic talks reported",summary:"Attributed report.",why:"Diplomacy.",watch:"Statements.",confidence:"Verification Pending",reviewed:true,evidenceConfidence:"low",topic:"Geopolitics",countries:[],source:"X source",date:stamp};
  const wire=selectIntelWire([{...base,id:"x",url:"https://x.com/example/status/1"},{...base,...noise[0],id:"sport"}],now);
- assert.equal(wire.length,1);assert.equal(wire[0].status,"Verification Pending");assert.equal(wire[0].source,"X source");
+ assert.equal(wire.length,0);
 });

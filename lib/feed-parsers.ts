@@ -1,5 +1,6 @@
 import {headlineMarkers} from "./location-markers.ts";
 import {countries,byCode} from "./countries.ts";
+import {isMaterialWireEvent} from "./wire-eligibility.ts";
 import type {SourceType} from "./source-types.ts";
 import {primaryCategory,relevanceTags,isRoutineNonIntelNews,type NewsScope} from "./news-relevance.ts";
 /** Small, fail-closed parsers for fixed publisher feeds. No upstream HTML is rendered. */
@@ -10,7 +11,7 @@ export function plain(s:string):string{
  }).replace(/\s+/g," ").trim();
 }
 export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[];sourceType?:SourceType};
-export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;sourceType?:SourceType;dateType?:"published"|"indexed"|"reviewed";countries?:string[];scopeTags?:Exclude<NewsScope,"world">[];strategic?:boolean;maritimePolicy?:boolean;maritimeSecurity?:boolean};
+export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;sourceType?:SourceType;dateType?:"published"|"indexed"|"reviewed";countries?:string[];scopeTags?:Exclude<NewsScope,"world">[];strategic?:boolean;wireEligible?:boolean;maritimePolicy?:boolean;maritimeSecurity?:boolean};
 export const feedSources:FeedSource[]=[
  {id:"un",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml",region:"Global",kind:"World",hosts:["news.un.org"]},
  ...[["africa","Africa"],["asia-pacific","Asia-Pacific"],["europe","Europe"],["americas","Americas"],["middle-east","Middle East"]].map(([id,region])=>({id:"un-"+id,name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/region/"+id+"/feed/rss.xml",region,kind:"World",hosts:["news.un.org"]})),
@@ -72,7 +73,7 @@ function safeUrl(raw:string,source:FeedSource){
 export function category(title:string,kind:string){return primaryCategory(title,kind);}
 // Headlines only. Omit violent incident details and operational/tactical material.
 export function suitableHeadline(title:string){return title.length>5&&title.length<=240&&!/\b(kill(?:s|ed|ing)?|dead|die|died|dying|deaths?|fatalit\w*|casualt\w*|injur\w*|wounded|gun\w*|shoot\w*|massacre|bomb\w*|missiles?|drones?|attack\w*|assault\w*|ambush\w*|weapon\w*|ammunition|explos\w*|troop movements?|coordinates?|targeting|airstrikes?|shelling|frontline advances?|warships?|aircraft carriers?|submarines?|destroyers?|frigates?|USS|HMS|INS|HMAS)\b/i.test(title.replace(/\b(?:cyber[- ]?attack\w*|ransomware attack\w*|card[- ]skimming attack\w*)\b/gi,"cyberincident"));}
-export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[]{
+export function parseNews(xml:string,source:FeedSource,now=Date.now(),wireOnly=false):NewsItem[]{
  if(!/<(?:rss|feed)(?:\s|>)/i.test(xml))throw Error("Not a recognised feed");
  const nodes=[...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].slice(0,100);
  return nodes.flatMap(([,kind,raw])=>{
@@ -85,9 +86,12 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[
   }
   url=safeUrl(url,source);const stamp=Date.parse(tag(raw,"pubDate")||tag(raw,"published")||tag(raw,"updated"));
   if(!url||isRoutineNonIntelNews({title:rawTitle,url,category:tag(raw,"category")||source.kind})||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
+  // Use all original RSS/Atom section labels, including those following a generic first category.
+  const sections=wireOnly?[...raw.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)].flatMap(m=>[plain(m[2]??""),plain(m[1].match(/\blabel\s*=\s*["']([^"']+)["']/i)?.[1]??""),plain(m[1].match(/\bterm\s*=\s*["']([^"']+)["']/i)?.[1]??"")]):[];
+  if(wireOnly&&!isMaterialWireEvent({title:rawTitle,url,sections}))return [];
   const codes=signal?.countries??headlineCountryCodes(title);
   if(source.sourceType==="media"&&!signal?.scopeTags.length&&!codes.length)return [];
-  return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:source.sourceType??"official",dateType:"published",region:source.sourceType==="media"?broadRegion(codes,source.region):source.region,category:signal?.category??category(title,source.kind),countries:codes,scopeTags:signal?.scopeTags,strategic:signal?.strategic,maritimePolicy:signal?.maritimePolicy,maritimeSecurity:signal?.maritimeSecurity}];
+  return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:source.sourceType??"official",dateType:"published",region:source.sourceType==="media"?broadRegion(codes,source.region):source.region,category:signal?.category??category(title,source.kind),countries:codes,scopeTags:signal?.scopeTags,strategic:signal?.strategic,...(wireOnly?{wireEligible:true}:{}),maritimePolicy:signal?.maritimePolicy,maritimeSecurity:signal?.maritimeSecurity}];
  });
 }
 export function dedupeNews(items:NewsItem[]){const seen=new Set<string>(),urls=new Set<string>();return items.filter(i=>!isRoutineNonIntelNews(i)).sort((a,b)=>b.published.localeCompare(a.published)||(Number(a.region==="Global")-Number(b.region==="Global"))).filter(i=>{const k=i.strategic?i.url:i.title.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(k)||urls.has(i.url))return false;seen.add(k);urls.add(i.url);return true;});}
