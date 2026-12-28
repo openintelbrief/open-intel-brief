@@ -1,7 +1,7 @@
 import {editorialBriefs,fromReports,publisherArticleKey,type BriefItem} from "./brief.ts";
 import {isRoutineNonIntelNews} from "./news-relevance.ts";
 import {headlineCountryCodes,type NewsItem} from "./feed-parsers.ts";
-import {isAcuteWireEvent,isMaterialWireEvent,isWireNonEvent} from "./wire-eligibility.ts";
+import {isAcuteWireEvent,isGenericWireHeadline,isMaterialWireEvent,isWireNonEvent} from "./wire-eligibility.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
 export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;incidentDate?:string;dateType?:BriefItem["dateType"];countries?:string[]};
@@ -34,7 +34,7 @@ function reviewedWireEligible(i:BriefItem,now:number,incidentIds:ReadonlySet<str
 }
 export function selectIntelWire(items:BriefItem[],now:number,incidentIds:ReadonlySet<string>=new Set()):WireItem[]{
  const seen=new Set<string>();const out:WireItem[]=[];
- const fresh=items.filter(i=>reviewedWireEligible(i,now,incidentIds)&&!isRoutineNonIntelNews(i)&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&i.summary.trim()&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
+ const fresh=items.filter(i=>reviewedWireEligible(i,now,incidentIds)&&!isRoutineNonIntelNews(i)&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&!isGenericWireHeadline(i.title)&&i.summary.trim()&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
  for(const i of fresh){
   const key=i.developmentKey??i.id;if(seen.has(key)||seen.has(i.url))continue;
   const title=i.title.replace(/^\[?Verification Pending\]?\s*[:—–-]?\s*/i,"").trim();
@@ -58,8 +58,8 @@ export function originalPublisherPublications(items:NewsItem[]):NewsItem[]{
  return [...earliest.values()];
 }
 export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
- return originalPublisherPublications(items.filter(i=>i.dateType==="published")).filter(i=>(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&(i.wireEligible===true||i.wireEligible===undefined&&isMaterialWireEvent(i))).map(i=>({
-  id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"The named publisher reports this development. OIB has not yet independently checked the underlying claim.",why:"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published",countries:i.countries?.length?i.countries:headlineCountryCodes(i.title)
+ return originalPublisherPublications(items.filter(i=>i.dateType==="published")).filter(i=>(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isGenericWireHeadline(i.title)&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&(i.wireEligible===true||i.wireEligible===undefined&&isMaterialWireEvent(i))).map(i=>({
+  id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"Publisher reports: "+firstSentence(i.title).replace(/[.!?]$/,"")+". Independent review is pending.",why:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Legislative opposition may shape political support for further military action; it does not establish a new incident.":"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Public legislative deliberations and official responses.":"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published",countries:i.countries?.length?i.countries:headlineCountryCodes(i.title)
  }));
 }
 export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):WireItem[]{

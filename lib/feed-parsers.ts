@@ -48,6 +48,14 @@ export function strategicHeadline(title:string):{title:string;countries:string[]
  // Regional maritime security and commercial disruption only; no platforms, tracks or precise sightings.
  const maritimeSecurity=/\b(?:maritime|shipping|commercial shipping|merchant shipping|shipping lanes|strait of hormuz|red sea|suez canal)\b/i.test(title)&&/\b(?:security|trade|disruption\w*|piracy|insurance|sanctions|shipping costs?|navigation rights|access restrictions)\b/i.test(title)&&suitableHeadline(title)&&!/\b(?:deploy\w*|port visits?|arriv\w*|depart\w*|spotted|position\w*|sail\w*|patrol\w*|exercise\w*|drill\w*|operat\w*|locations?|route\w*|vessels?|ships?|coordinates)\b/i.test(title);
  if(maritimeSecurity&&codes.length){const label="Maritime security / trade report · "+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");return {title:label,countries:codes,category:"Military",scopeTags:["military","geopolitical"],strategic:true,maritimeSecurity:true};}
+ // Legislative reaction is a distinct political event, not a new military operation.
+ // Construct only a broad, attributed description; never carry operational details through.
+ if(codes.length&&/\b(?:lawmakers?|legislators?|senators?|members of parliament|congressmembers?)\b.{0,55}\b(?:condemn(?:s|ed)?|criticis(?:e|es|ed)|criticiz(?:e|es|ed)|oppos(?:e|es|ed))\b.{0,75}\b(?:airstrikes?|air strikes?|military strikes?|military action|military intervention)\b/i.test(title)){
+  const actor=/\b(?:Democratic and Republican lawmakers|Republican and Democratic lawmakers|US lawmakers|U\.S\. lawmakers|American lawmakers)\b/i.test(title)&&codes.includes("US")?"US lawmakers":"Lawmakers";
+  const bipartisan=/\b(?:Democratic and Republican lawmakers|Republican and Democratic lawmakers)\b/i.test(title)&&actor==="US lawmakers";
+  const label=(bipartisan?"US lawmakers from both parties":actor)+(/\bcondemn(?:s|ed)?\b/i.test(title)?" condemn military action · ":" criticise military action · ")+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");
+  return {title:label,countries:codes,category:"Geopolitics",scopeTags:["geopolitical"],strategic:true};
+ }
  // Explosion reports use a neutral country-level label. Do not assert the source left the cause unresolved.
  if(codes.length&&(/\bexplosions?\b/i.test(title)||/\bblasts?\b/i.test(title)&&/\b(?:fire|smoke|detonation|heard|rocked|rock|explosion)\b/i.test(title))&&!/\b(?:sports?|box office|sales|profits|population|growth|music|celebrity|AI innovation|online popularity|prices)\b/i.test(title)){
   const conflict=/\b(?:military|airstrikes?|armed conflict|ceasefire|strikes?|hostilities)\b/i.test(title);

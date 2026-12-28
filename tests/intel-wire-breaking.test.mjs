@@ -59,7 +59,8 @@ test("wire RSS uses every section and original headline before rewrites; broader
 });
 
 test("a reviewed strike announcement replaces the matched pending item, not unrelated Cuba reports",()=>{
- const now=Date.parse("2026-12-28T08:55:00Z");
+ // Reviewed source publication was 09:52 UTC; test after that publication.
+ const now=Date.parse("2026-12-28T10:00:00Z");
  const conflicting={id:"duplicate-cuba",title:"Explosions reported · Cuba / United States; cause unconfirmed",url:"https://www.aljazeera.com/video/newsfeed/2026/12/28/smoke-rises-and-explosions-heard-above-cuba-after-us-strikes?traffic_source=rss",published:"2026-12-28T08:35:44.000Z",source:"Al Jazeera",region:"North America",category:"Military",sourceType:"media",dateType:"published",countries:["CU","US"],strategic:true,wireEligible:true};
  const distinct={...conflicting,id:"distinct-cuba",title:"Cuba declares state of emergency",url:"https://example.test/distinct-cuba"};
  const rows=publishedIntelWire(now,[conflicting,distinct]);
@@ -93,4 +94,21 @@ test("Beirut follow-up is merged into the reviewed account without confusing inc
  assert.equal(reviewed.incidentDate,"2026-12-27T23:21:00Z");
  assert.equal(reviewed.date,"2026-12-27T23:59:57Z");
  assert.match(reviewed.title,/MP attributes/);
+});
+
+test("political reaction retains the development; generic labels cannot bypass wire eligibility",()=>{
+ const title="Democratic and Republican lawmakers condemn ‘unprovoked’ US airstrikes on Cuba";
+ const signal=strategicHeadline(title);
+ assert.equal(signal.title,"US lawmakers from both parties condemn military action · United States / Cuba");
+ assert.equal(signal.category,"Geopolitics");
+ const at=Date.parse("2026-12-28T15:00:00Z"),published="2026-12-28T14:04:17Z";
+ const lead={...row,title:signal.title,countries:signal.countries,category:signal.category,published,wireEligible:true};
+ assert.equal(publisherWireItems([lead],at).length,1);
+ assert.match(publisherWireItems([lead],at)[0].why,/Legislative opposition/);
+ assert.equal(publisherWireItems([{...lead,title:"Conflict-related development · United States / Cuba"}],at).length,0);
+ assert.equal(publisherWireItems([{...lead,title:"Regional security and diplomatic report · United States / Cuba"}],at).length,0);
+ const article={...lead,url:"https://www.theguardian.com/world/2026/dec/28/cuba-military-strike-us-congress-reaction"};
+ const wire=publishedIntelWire(at,[article]);
+ assert.ok(wire.some(i=>i.id==="us-cu-congress-reaction-20261228"&&i.status==="Source-reported"));
+ assert.ok(!wire.some(i=>i.id==="publisher:"+article.id));
 });

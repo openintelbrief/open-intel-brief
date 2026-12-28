@@ -20,6 +20,9 @@ const cyberTopic=/\b(?:cyber[- ]?attack\w*|cyber incidents?|data breach(?:es)?|r
 const cyberEvent=/\b(?:confirms?|confirmed|reports?|reported|discloses?|disclosed|says|detected|discovers?|discovered|investigates?|investigating|hits?|hit|disrupts?|disrupted|shuts?|shut|exposes?|exposed|stolen|affects?|affected|impacts?|impacted|compromis(?:es|ed)|breached)\b/i;
 const cyberImpact=/\b(?:customers?|patients?|passengers?|users?|residents?|employees?|government|hospital|airport|telecom(?:munications)?|power grid|critical infrastructure|public services?|operations?|payment systems?|online stores?|bank(?:ing)?|widespread|major|nationwide|millions?|thousands?)\b|\b\d{1,3}(?:,\d{3})+\b|\b\d{4,}\b/i;
 export function isAcuteWireEvent(title:string):boolean{return conflictEvent.test(title)||emergencyEvent.test(title)||civilEvent.test(title);}
+export function isGenericWireHeadline(title:string):boolean{
+ return /^(?:Conflict-related development|Regional security and diplomatic report|Maritime policy \/ procurement report|Maritime security \/ trade report)\s*(?:·|$)/i.test(title.trim());
+}
 export function isMaterialWireEvent(i:LeadMetadata):boolean{
  const t=i.title.replace(/^\[?Verification Pending\]?\s*[:—–-]?\s*/i,"").trim();
  if(!t||isWireNonEvent({...i,title:t}))return false;
