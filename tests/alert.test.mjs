@@ -108,3 +108,13 @@ test("December 27 Cuba evidence raises scoped watch and NAL plus GAL without sev
  assert.equal(alertSnapshot(t,"US").nationalEscalationFloor,null);
  assert.equal(global.systemicApproved,false);
 });
+
+test("Cuba strike now contributes to alert evidence without double-scoring the escalation",()=>{
+ const early=alertSnapshot(Date.parse("2026-12-28T08:20:00Z"),"CU");
+ const t=Date.parse("2026-12-28T10:00:00Z"),c=alertSnapshot(t,"CU"),g=alertSnapshot(t);
+ assert.equal(early.level,3);assert.ok(early.domains[0].evidence.some(e=>e.id==="us-cu-strike-initial-20261228"));
+ assert.equal(c.level,3);assert.equal(g.level,3);assert.ok(c.domains[0].evidence.some(e=>e.id==="us-cu-strike-announcement-20261228"));
+ assert.ok(g.domains[0].evidence.some(e=>e.id==="us-cu-strike-announcement-20261228"));
+ assert.equal(g.strategicEscalations.filter(e=>e.id==="us-cuba-pressure").length,1);
+ assert.equal(c.override,null);
+});

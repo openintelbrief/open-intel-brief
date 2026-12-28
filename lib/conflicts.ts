@@ -1,4 +1,5 @@
 export const conflicts=[
+ {slug:"cuba-us",name:"US–Cuba conflict watch",code:"CU",countries:["CU","US"],point:[-79.5,21.8],href:"/conflicts/cuba-us",source:"Reuters · 28 Dec",url:"https://www.reuters.com/world/americas/cuban-envoy-spain-condemns-us-strike-says-cuba-will-defend-itself-2026-12-28/"},
  {slug:"russia-ukraine",name:"Russia–Ukraine war",code:"UA",countries:["UA","RU"],point:[31,49],href:"/topics/russia-ukraine",source:"UNHCR Ukraine situation",url:"https://data.unhcr.org/en/situations/ukraine"},
  {slug:"iran-hormuz",name:"Iran / Hormuz regional conflict watch",code:"IR",countries:["IR"],point:[54,30],href:"/topics/iran-hormuz",source:"EIA maritime chokepoints",url:"https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints/"},
  {slug:"sudan",name:"Sudan conflict",code:"SD",countries:["SD"],point:[30,15],href:"/conflicts/sudan",source:"UN OCHA · Sudan",url:"https://www.unocha.org/sudan"},

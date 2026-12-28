@@ -21,6 +21,7 @@ export function wireMapTargets(item:GeographicWireItem|null|undefined):WireMapTa
  // for overlapping watches rather than pulsing every diamond in that country.
  const border=has("SD")&&has("ET")&&relevant;
  const matches:Record<string,boolean>={
+  "cuba-us":has("CU")&&relevant&&(has("US")||/\b(?:U\.?S\.?|United States|American)\b/i.test(text)),
   "russia-ukraine":has("UA")&&relevant,
   "iran-hormuz":/\bHormuz\b/i.test(text)||(has("IR")&&relevant&&!has("CU")&&!has("PS")&&!has("LB")),
   "sudan":has("SD")&&relevant&&!border,

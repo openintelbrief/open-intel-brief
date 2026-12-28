@@ -22,6 +22,7 @@ type Rating={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:stri
 const ratings:Rating[]=[
  {id:"sd-et-tensions-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed reporting describes regional spillover concerns and disputed allegations, not established Ethiopia–Sudan interstate war."},
  {id:"yemen-saudi-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed reporting describes renewed hostilities and humanitarian pressure with regional consequences."},
+ {id:"us-cu-strike-announcement-20261228",domain:"geopolitics",level:3,countryLevel:3,reason:"US and Cuban official statements confirm a material escalation from threatened to announced use of force and diplomatic condemnation. Independent damage assessment, sustained hostilities and nationwide civilian impacts remain unestablished.",strategicEscalation:{eventId:"us-cuba-pressure",publisher:"Reuters",directlyExposedCountries:["CU"]}},
  {id:"us-cuba-tensions-20261224",domain:"geopolitics",level:2,countryLevel:2,reason:"Diplomatic tension and reported speculation require monitoring; no confirmed decision to attack."},
  {id:"us-cu-escalation-reuters-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed evidence of cross-border escalation and Cuban defensive preparations amid existing civilian fuel pressures; no authorised attack established.",strategicEscalation:{eventId:"us-cuba-pressure",publisher:"Reuters",directlyExposedCountries:["CU"]}},
  {id:"us-cu-escalation-afp-20261225",domain:"geopolitics",level:3,countryLevel:3,reason:"Public US and Cuban statements independently reported by AFP reinforce the escalation assessment, not a prediction of attack.",strategicEscalation:{eventId:"us-cuba-pressure",publisher:"AFP",directlyExposedCountries:["CU"]}},
@@ -46,6 +47,8 @@ export function getAlertEvidence():AlertEvidence[]{
   const local:Level=r.severity==="high"||r.severity==="critical"?3:2;
   rows.push({id:r.id,domain:"cyber",level:2,countryLevel:local,reason:r.reason,date:r.date,title:r.name,source:r.sources[0].name,url:r.sources[0].url,countries:r.countries,reviewed:true});
  }
+ // Retain the original first report for dated assessment history even when the live brief is refreshed.
+ rows.push({id:"us-cu-strike-initial-20261228",domain:"geopolitics",level:3,countryLevel:3,title:"US president announces military strike in Cuba",reason:"The US president announced a military strike in Havana. This is a material escalation from threats; damage, civilian impacts and sustained hostilities were not independently established.",date:"2026-12-28T07:17:35Z",source:"Reuters · 28 Dec (initial announcement)",url:"https://www.reuters.com/world/americas/trump-says-us-military-launched-precision-strike-against-cuba-2026-12-28/",countries:["CU","US"],reviewed:true,sourceType:"media",strategicEscalation:{eventId:"us-cuba-pressure",publisher:"Reuters",directlyExposedCountries:["CU"]}});
  return [...rows,...nationalCrisisEvidence,...nationalBaselineEvidence()];
 }
 export const alertWindowDays=14;

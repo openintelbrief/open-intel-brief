@@ -10,7 +10,8 @@ test("active headline uses broad country codes and matches specific overlapping 
  assert.deepEqual(wireMapTargets(item("South Sudan communal violence",["SS"])).conflictSlugs,[]);
  assert.deepEqual(wireMapTargets(item("Israel–Lebanon hostilities",["IL","LB"],true)).conflictSlugs,[]);
  assert.deepEqual(wireMapTargets(item("Gaza ceasefire",["PS","IL"],true)).conflictSlugs,["gaza"]);
- assert.deepEqual(wireMapTargets(item("US–Cuba tensions",["CU","US"],true)).countryCodes,["CU","US"]);
+ assert.deepEqual(wireMapTargets(item("US–Cuba tensions",["CU","US"],true)),{countryCodes:["CU","US"],conflictSlugs:["cuba-us"]});
+ assert.deepEqual(wireMapTargets(item("Cuba fuel shortage",["CU"])).conflictSlugs,[]);
  assert.deepEqual(wireMapTargets(item("Russian fuel prices",["RU"])).conflictSlugs,[]);
 });
 test("headline fallback covers old wire responses without inventing locations or treating South Sudan as Sudan",()=>{
@@ -30,7 +31,7 @@ test("editorial and pending publisher wire payloads carry broad country geograph
 test("map uses the current set across carousel rotation and drops removed reports",()=>{
  const cuba=item("US–Cuba tensions",["CU","US"],true),yemen=item("Yemen hostilities",["YE"],true);
  const belgium=item("Belgium cyber incident",["BE"]),repeat=item("Cuba fuel pressure",["CU"]);
- assert.deepEqual(wireMapFeedTargets([cuba,yemen,belgium,repeat]),{countryCodes:["CU","US","BE"],conflictSlugs:["yemen"]});
+ assert.deepEqual(wireMapFeedTargets([cuba,yemen,belgium,repeat]),{countryCodes:["BE","CU"],conflictSlugs:["cuba-us","yemen"]});
  assert.deepEqual(wireMapFeedTargets([yemen,belgium]),{countryCodes:["BE"],conflictSlugs:["yemen"]});
  assert.deepEqual(wireMapFeedTargets([]),{countryCodes:[],conflictSlugs:[]});
 });

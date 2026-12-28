@@ -45,3 +45,10 @@ test("the Cuba watch cites the presidential announcement and remains Elevated",(
  assert.match(row.evidence.reason,/US president announced a military strike in Havana/);
  assert.match(row.evidence.url,/precision-strike-against-cuba-2026-12-28/);
 });
+
+test("Cuba has a dedicated conflict watch, one rating, and latest source",()=>{
+ const rows=watchRiskOverview(Date.parse("2026-12-28T10:00:00Z"));
+ const watch=rows.filter(r=>r.id==="cuba-us");
+ assert.equal(watch.length,1);assert.equal(watch[0].href,"/conflicts/cuba-us");assert.equal(watch[0].level,3);
+ assert.match(watch[0].evidence.url,/cuban-envoy-spain-condemns/);
+});

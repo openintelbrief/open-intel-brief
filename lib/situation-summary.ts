@@ -5,6 +5,7 @@ import type {EconomicResponse} from "./indicators.ts";
 export type SituationSummary={text:string;source:string;url:string;date?:string;timestamp?:string;geography?:string;basis:"Reviewed report"|"Dated context"|"Annual data"|"Coverage note"};
 const context=(text:string,source:string,url:string,date?:string):SituationSummary=>({text,source,url,date,basis:"Dated context"});
 export const conflictContext:Record<string,SituationSummary>={
+ "cuba-us":context("On 28 December the US president announced strikes in Cuba and Cuban officials condemned the action. The announced use of force marks significant regional escalation; the damage, civilian consequences and prospect of sustained hostilities remain unverified.","Reuters · 28 Dec","https://www.reuters.com/world/americas/cuban-envoy-spain-condemns-us-strike-says-cuba-will-defend-itself-2026-12-28/","2026-12-28"),
  drc:context("UN reporting describes continuing conflict between Congolese government forces and the AFC/M23 movement, alongside other armed groups. Displacement, food insecurity and pressure on essential services make civilian access to assistance a key concern.","UN OCHA · DRC","https://www.unocha.org/democratic-republic-congo","2026-12-26"),
  "sudan-ethiopia":context("Reuters reported mounting regional tensions as Sudan’s armed forces and RSF fight and Sudan and Ethiopia trade disputed accusations. The reporting does not establish a war between Ethiopia and Sudan.","Reuters · 26 Dec","https://www.reuters.com/world/africa/ethiopia-calls-sudan-border-conflict-alarming-denies-attacks-came-its-territory-2026-12-26/","2026-12-26"),
  yemen:context("Fighting between Yemen’s Houthi movement and Saudi-backed government forces has intensified, including reported Saudi airstrikes. The escalation risks worsening Yemen’s humanitarian crisis and regional tensions.","Reuters · 26 Dec","https://www.reuters.com/world/middle-east/two-women-killed-by-shrapnel-intercepted-houthi-missile-riyadh-region-saudi-2026-12-26/","2026-12-26"),
@@ -14,7 +15,7 @@ export const conflictContext:Record<string,SituationSummary>={
  "russia-ukraine":context("Russia’s war against Ukraine has continued to disrupt civilian infrastructure and essential services, according to UN humanitarian reporting. The resulting displacement and energy pressures remain significant for households and regional stability.","UN OCHA · humanitarian update","https://www.unocha.org/news/todays-top-news-haiti-occupied-palestinian-territory-sudan-ukraine-afghanistan-fiji","2026-12-23"),
  "iran-hormuz":context("The Strait of Hormuz is a major global energy chokepoint, making geopolitical tension involving Iran significant for international supply and prices. Existing regional pipeline alternatives offer only partial substitution; actual throughput requires dated evidence.","US EIA · maritime chokepoints","https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints/","2026-12-26")
 };
-const countryConflict:Record<string,string>={CD:"drc",SD:"sudan",ET:"sudan-ethiopia",YE:"yemen",MM:"myanmar",PS:"gaza",IL:"gaza",UA:"russia-ukraine",RU:"russia-ukraine",IR:"iran-hormuz"};
+const countryConflict:Record<string,string>={CU:"cuba-us",CD:"drc",SD:"sudan",ET:"sudan-ethiopia",YE:"yemen",MM:"myanmar",PS:"gaza",IL:"gaza",UA:"russia-ukraine",RU:"russia-ukraine",IR:"iran-hormuz"};
 const topicFallback:Record<string,SituationSummary>={
  security:context("Diplomacy, international tensions and strategic conflict reporting inform regional stability. Review dated developments and humanitarian consequences rather than interpreting headlines as verified events.","OIB methodology","/methodology"),
  geopolitical:context("International diplomatic developments and humanitarian pressures can change regional stability without establishing that tensions have escalated or eased. The brief prioritises reviewed developments and separates them from unverified headlines.","UN News","https://news.un.org/en/"),
@@ -37,8 +38,8 @@ export function topicSummary(topic:string,items:BriefItem[],now:number):Situatio
  const base=conflictContext[topic];
  if(base){
    const recent=reviewedSummary(items.filter(i=>["Geopolitics","Military"].includes(i.topic)),now);
-   const geography:Record<string,string>={drc:"Democratic Republic of the Congo","sudan-ethiopia":"Sudan · Ethiopia",yemen:"Yemen · Saudi Arabia",sudan:"Sudan",myanmar:"Myanmar",gaza:"Palestine · Israel","russia-ukraine":"Russia · Ukraine","iran-hormuz":"Iran · Strait of Hormuz"};
-   return recent?.date&&base.date&&recent.date>base.date?recent:{...base,geography:geography[topic]};
+   const geography:Record<string,string>={"cuba-us":"Cuba · United States",drc:"Democratic Republic of the Congo","sudan-ethiopia":"Sudan · Ethiopia",yemen:"Yemen · Saudi Arabia",sudan:"Sudan",myanmar:"Myanmar",gaza:"Palestine · Israel","russia-ukraine":"Russia · Ukraine","iran-hormuz":"Iran · Strait of Hormuz"};
+   return recent?.date&&base.date&&(recent.date>base.date||(topic==="cuba-us"&&recent.date===base.date))?recent:{...base,geography:geography[topic]};
  }
  const primary:Record<string,string[]>={security:["Geopolitics","Military","Policy"],geopolitical:["Geopolitics"],military:["Military"],energy:["Energy"],cyber:["Cyber"],stability:["Civil stability"],economy:["Economy"],incidents:["Cyber","Energy","Civil stability"]};
  const relevant=items.filter(i=>!primary[topic]||primary[topic].includes(i.topic));
