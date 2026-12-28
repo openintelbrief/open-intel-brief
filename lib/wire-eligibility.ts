@@ -19,6 +19,20 @@ const emergencyEvent=/\b(?:declares?|declared|issues?|issued|orders?|ordered|ann
 const cyberTopic=/\b(?:cyber[- ]?attack\w*|cyber incidents?|data breach(?:es)?|ransomware|data leak\w*|card skimming|unauthorised access|unauthorized access)\b/i;
 const cyberEvent=/\b(?:confirms?|confirmed|reports?|reported|discloses?|disclosed|says|detected|discovers?|discovered|investigates?|investigating|hits?|hit|disrupts?|disrupted|shuts?|shut|exposes?|exposed|stolen|affects?|affected|impacts?|impacted|compromis(?:es|ed)|breached)\b/i;
 const cyberImpact=/\b(?:customers?|patients?|passengers?|users?|residents?|employees?|government|hospital|airport|telecom(?:munications)?|power grid|critical infrastructure|public services?|operations?|payment systems?|online stores?|bank(?:ing)?|widespread|major|nationwide|millions?|thousands?)\b|\b\d{1,3}(?:,\d{3})+\b|\b\d{4,}\b/i;
+// Keep specific, non-operational diplomatic and civilian consequences in the wire.
+// Fixed labels prevent underlying conflict details, routes or asset locations from leaking.
+export function publicConsequence(title:string):{label:string;category:"Geopolitics"|"Civil stability"}|null{
+ const t=title.trim();
+ if(isWireNonEvent({title:t})||/\b(?:could|might|may|would|possible|potential|considering|plans? to|threatens? to|denies|denied|not|no plans|rumou?r)\b/i.test(t))return null;
+ if(/\b(?:severs?|severed|cuts?|breaks? off)\b.{0,60}\bdiplomatic (?:ties|relations)\b/i.test(t))return {label:"Diplomatic relations severed",category:"Geopolitics"};
+ if(/\b(?:suspends?|suspended)\b.{0,60}\bdiplomatic (?:ties|relations)\b/i.test(t))return {label:"Diplomatic relations suspended",category:"Geopolitics"};
+ if(/\b(?:calls? for|called for|requests?|requested|seeks?|sought|asks? for)\b.{0,75}\bemergency\b.{0,55}\b(?:UN|United Nations|Security Council)\b/i.test(t)||/\b(?:calls? for|requests?|seeks?)\b.{0,50}\b(?:UN|United Nations|Security Council)\b.{0,40}\bemergency (?:meeting|session)\b/i.test(t))return {label:"Emergency UN meeting requested",category:"Geopolitics"};
+ if(/\b(?:warns?|warned|advises?|advised|urges?|urged)\b.{0,60}\b(?:against (?:all |non-essential )?travel|avoid (?:all |non-essential )?travel|shelter in place)\b/i.test(t))return {label:"Public travel or safety advisory issued",category:"Civil stability"};
+ if(/\b(?:airlines?|carriers?)\b.{0,55}\b(?:halt|halts|halted|suspend|suspends|suspended|cancel|cancels|cancelled|canceled)\b.{0,45}\b(?:flights?|services?)\b/i.test(t))return {label:"Civilian airline services suspended",category:"Civil stability"};
+ if(/\b(?:widespread|major|massive|nationwide|regional)\s+(?:power outages?|blackouts?)\b/i.test(t)||/\b(?:cuts?|cut|disrupts?|disrupted)\b.{0,35}\b(?:electricity supplies|power supplies|electricity|power)\b/i.test(t)||/\b(?:without|lose|lost)\s+(?:electricity|power)\b/i.test(t))return {label:"Electricity supply disruption reported",category:"Civil stability"};
+ return null;
+}
+
 export function isAcuteWireEvent(title:string):boolean{return conflictEvent.test(title)||emergencyEvent.test(title)||civilEvent.test(title);}
 export function isGenericWireHeadline(title:string):boolean{
  return /^(?:Conflict-related development|Regional security and diplomatic report|Maritime policy \/ procurement report|Maritime security \/ trade report)\s*(?:·|$)/i.test(title.trim());
@@ -26,8 +40,10 @@ export function isGenericWireHeadline(title:string):boolean{
 export function isMaterialWireEvent(i:LeadMetadata):boolean{
  const t=i.title.replace(/^\[?Verification Pending\]?\s*[:—–-]?\s*/i,"").trim();
  if(!t||isWireNonEvent({...i,title:t}))return false;
+ // A denial that an event happened is not evidence that it happened.
+ if(/\b(?:denies?|denied|has not|have not|did not|didn't)\b.{0,45}\b(?:cut|sever(?:ed|s)?|suspend(?:ed|s)?)\b.{0,45}\bdiplomatic (?:ties|relations)\b/i.test(t))return false;
  // Reject hypothetical developments and generic rewritten labels; a parser may pass a positive
  // original-headline decision without making the restricted original text available to the UI.
  if(/\b(?:could|might|may|possible|potential)\b.{0,32}\b(?:intervention|invasion|war|attack|strike|coup|collapse|outage)\b/i.test(t)&&!/\b(?:confirmed|reported|declared|announced|recalled|disclosed|detected)\b/i.test(t))return false;
- return diplomaticAction.test(t)||policyAction.test(t)||nationalPolitics.test(t)||isAcuteWireEvent(t)||(cyberTopic.test(t)&&cyberEvent.test(t)&&cyberImpact.test(t));
+ return publicConsequence(t)!==null||diplomaticAction.test(t)||policyAction.test(t)||nationalPolitics.test(t)||isAcuteWireEvent(t)||(cyberTopic.test(t)&&cyberEvent.test(t)&&cyberImpact.test(t));
 }

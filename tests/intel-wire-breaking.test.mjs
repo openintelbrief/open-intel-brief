@@ -112,3 +112,33 @@ test("political reaction retains the development; generic labels cannot bypass w
  assert.ok(wire.some(i=>i.id==="us-cu-congress-reaction-20261228"&&i.status==="Source-reported"));
  assert.ok(!wire.some(i=>i.id==="publisher:"+article.id));
 });
+
+test("fresh strategic diplomatic and civilian developments retain specific context without operational details",()=>{
+ const source=mediaFeedSources.find(s=>s.id==="aljazeera");
+ const examples=[
+ ["Cuba severs diplomatic ties with US after strikes","Diplomatic relations severed"],
+ ["Cuba calls for emergency meeting of UN Security Council after US strikes","Emergency UN meeting requested"],
+ ["New Zealand warns against travel to Cuba after strikes","Public travel or safety advisory issued"],
+ ["Major airlines halt flights to Cuba after US air strikes","Civilian airline services suspended"],
+ ["Russian strikes cut power supplies in Ukraine","Electricity supply disruption reported"],
+ ];
+ const rejected=[
+ "Could Cuba sever diplomatic ties with US after strikes?",
+ "Opinion: Cuba calls for emergency meeting of UN Security Council",
+ "Cuba denies it cut diplomatic ties with US",
+ "US warships spotted near Cuba",
+ ];
+ const all=[...examples.map(([title])=>title),...rejected];
+ const xml="<rss><channel>"+all.map((title,n)=>"<item><title>"+title+"</title><link>https://www.aljazeera.com/news/example-"+n+"</link><pubDate>2026-12-28T01:18:00Z</pubDate><category>World</category></item>").join("")+"</channel></rss>";
+ const rows=parseNews(xml,source,now,true);
+ const leads=publisherWireItems(rows,now);
+ assert.equal(leads.length,examples.length);
+ for(const [n,[,label]] of examples.entries()){
+  const lead=leads.find(i=>i.url.endsWith("example-"+n));
+  assert.ok(lead, label);
+  assert.ok(lead.title.startsWith(label+" · "),lead.title);
+  assert.equal(lead.status,"Verification Pending");
+  assert.equal(lead.date,"2026-12-28T01:18:00.000Z");
+  assert.doesNotMatch(lead.title,/\b(?:strikes?|warships?|airstrikes?)\b/i);
+ }
+});

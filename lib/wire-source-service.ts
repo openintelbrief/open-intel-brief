@@ -11,4 +11,4 @@ export const breakingPublisherFeed=unstable_cache(async()=>{
   }catch{return [] as NewsItem[];}
  }));
  return originalPublisherPublications(batches.flat());
-},["oib-breaking-publisher-wire-v4"],{revalidate:60});
+},["oib-breaking-publisher-wire-v5"],{revalidate:60});

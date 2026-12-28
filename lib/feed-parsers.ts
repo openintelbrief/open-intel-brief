@@ -1,6 +1,6 @@
 import {headlineMarkers} from "./location-markers.ts";
 import {countries,byCode} from "./countries.ts";
-import {isMaterialWireEvent} from "./wire-eligibility.ts";
+import {isMaterialWireEvent,publicConsequence} from "./wire-eligibility.ts";
 import type {SourceType} from "./source-types.ts";
 import {primaryCategory,relevanceTags,isRoutineNonIntelNews,type NewsScope} from "./news-relevance.ts";
 /** Small, fail-closed parsers for fixed publisher feeds. No upstream HTML is rendered. */
@@ -55,6 +55,13 @@ export function strategicHeadline(title:string):{title:string;countries:string[]
   const bipartisan=/\b(?:Democratic and Republican lawmakers|Republican and Democratic lawmakers)\b/i.test(title)&&actor==="US lawmakers";
   const label=(bipartisan?"US lawmakers from both parties":actor)+(/\bcondemn(?:s|ed)?\b/i.test(title)?" condemn military action · ":" criticise military action · ")+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");
   return {title:label,countries:codes,category:"Geopolitics",scopeTags:["geopolitical"],strategic:true};
+ }
+ // Report explicit non-operational diplomatic and civilian consequences, rather than
+ // losing them to a generic conflict label. The original is still used for eligibility.
+ const consequence=publicConsequence(title);
+ if(consequence&&codes.length){
+  const label=consequence.label+" · "+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");
+  return {title:label,countries:codes,category:consequence.category,scopeTags:relevanceTags({title:label,category:consequence.category,countries:codes}),strategic:true};
  }
  // Explosion reports use a neutral country-level label. Do not assert the source left the cause unresolved.
  if(codes.length&&(/\bexplosions?\b/i.test(title)||/\bblasts?\b/i.test(title)&&/\b(?:fire|smoke|detonation|heard|rocked|rock|explosion)\b/i.test(title))&&!/\b(?:sports?|box office|sales|profits|population|growth|music|celebrity|AI innovation|online popularity|prices)\b/i.test(title)){
