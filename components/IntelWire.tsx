@@ -129,7 +129,7 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
   {expanded&&item&&<div id="intel-wire-details" className={styles.detail}>
    <div className={styles.detailHead}><strong>{item.title}</strong><button type="button" aria-label="Close intelligence brief" onClick={()=>setExpanded(false)}><X size={16}/></button></div>
    <div className={styles.detailMeta}><span className={`${styles.badge} ${badgeClass(item)}`}>{item.status}</span><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/>{item.incidentDate&&<ReportTimestamp date={item.incidentDate} kind="incident"/>}</div>
-   <p>{item.summary}</p><p><b>Why it matters:</b> {item.why}</p><p><b>Watch next:</b> {item.watch}</p>
+   <p>{item.summary}</p><p><b>{item.status==="Verification Pending"?"Monitoring context:":item.why.startsWith("OIB assesses ")?"OIB Assessment:":"Why it matters:"}</b> {item.why}</p><p><b>Watch next:</b> {item.watch}</p>
    <small>{item.confidence}</small><a href={item.url} target="_blank" rel="noreferrer">Read original source · {item.source}</a>
   </div>}
  </section>;
