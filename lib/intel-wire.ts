@@ -11,6 +11,7 @@ const firstSentence=(s:string)=>Array.from(new Intl.Segmenter("en-AU",{granulari
 export function wireStatus(i:Pick<BriefItem,"title"|"confidence"|"evidenceConfidence">):WireStatus{
  const status=i.title+" "+i.confidence;
  if(pending.test(status)||/\bunverified claim\b|\bunder investigation\b|\bnot independently (?:verified|corroborated)\b/i.test(status)||!i.evidenceConfidence||i.evidenceConfidence==="low")return "Verification Pending";
+ if(i.evidenceConfidence==="confirmed")return "Verified";
  // High confidence in an attributed statement does not establish independent verification of its underlying claims.
  if(i.evidenceConfidence==="high"&&!/\b(?:not verified|unverified)\b|\bnot independently\b/i.test(i.confidence)&&/\bindependently (?:verified|corroborated)\b|\bcorroborated by\b/i.test(i.confidence))return "Verified";
  return "Source-reported";
@@ -28,8 +29,8 @@ export function isConflictRelated(i:Pick<BriefItem,"title"|"summary"|"topic">):b
 function reviewedWireEligible(i:BriefItem,now:number,incidentIds:ReadonlySet<string>):boolean{
  const age=now-Date.parse(i.date);
  if(!Number.isFinite(age)||age<0||isWireNonEvent({title:i.title,url:i.url})||!i.reviewed)return false;
- if(i.significance==="critical"||i.significance==="high")return age<=48*3600000&&(i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
- if(i.significance==="moderate")return age<=24*3600000&&(i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
+ if(i.significance==="critical"||i.significance==="high")return age<=48*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
+ if(i.significance==="moderate")return age<=24*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
  return !incidentIds.has(i.id)&&age<=6*3600000&&wireStatus(i)==="Verification Pending"&&isAcuteWireEvent(i.title)&&isMaterialWireEvent({title:i.title,url:i.url});
 }
 export function selectIntelWire(items:BriefItem[],now:number,incidentIds:ReadonlySet<string>=new Set()):WireItem[]{

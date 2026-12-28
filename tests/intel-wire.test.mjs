@@ -53,3 +53,11 @@ test("reviewed wire excludes low significance, stale moderate stories and non-ev
  const candidates=[{...base,id:"low",significance:"low"},{...base,id:"unassessed",significance:"unassessed"},{...base,id:"oldmoderate",significance:"moderate",date:"2026-12-26T23:59:59Z"},{...base,id:"oldhigh",date:"2026-12-25T23:59:59Z"},{...base,id:"feature",title:"The card or cash dilemma in the cyber attack world"},{...base,id:"eligible",significance:"moderate",date:"2026-12-27T23:00:00Z"}].map(i=>({...i,url:"https://example.test/"+i.id}));
  assert.deepEqual(selectIntelWire(candidates,now).map(i=>i.id),["eligible"]);
 });
+
+ test("confirmed official developments stay eligible in the wire; explicitly pending stays pending",()=>{
+ const confirmed={...base,evidenceConfidence:"confirmed"};
+ assert.equal(wireStatus(confirmed),"Verified");
+ assert.equal(wireStatus({...confirmed,confidence:"Verification Pending"}),"Verification Pending");
+ assert.equal(selectIntelWire([confirmed],now)[0].status,"Verified");
+ assert.equal(selectIntelWire([{...confirmed,significance:"moderate"}],now).length,1);
+ });

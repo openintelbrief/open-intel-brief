@@ -1,10 +1,10 @@
 // Editorial importance and evidence strength are separate from GAL/NAL and incident consequence ratings.
 export type EditorialSignificance="critical"|"high"|"moderate"|"low"|"unassessed";
-export type EditorialEvidenceConfidence="high"|"moderate"|"low";
+export type EditorialEvidenceConfidence="confirmed"|"high"|"moderate"|"low";
 export const significanceLabels:Record<EditorialSignificance,string>={critical:"Critical",high:"High",moderate:"Moderate",low:"Low",unassessed:"Not assessed"};
-export const evidenceConfidenceLabels:Record<EditorialEvidenceConfidence,string>={high:"High",moderate:"Moderate",low:"Low"};
+export const evidenceConfidenceLabels:Record<EditorialEvidenceConfidence,string>={confirmed:"Confirmed",high:"High",moderate:"Moderate",low:"Low"};
 const significanceRank:Record<EditorialSignificance,number>={critical:4,high:3,moderate:2,low:1,unassessed:0};
-const confidenceRank:Record<EditorialEvidenceConfidence,number>={high:3,moderate:2,low:1};
+const confidenceRank:Record<EditorialEvidenceConfidence,number>={confirmed:4,high:3,moderate:2,low:1};
 type PriorityItem={id:string;reviewed:boolean;date:string;significance?:EditorialSignificance;evidenceConfidence?:EditorialEvidenceConfidence;developmentKey?:string;countries:string[];url:string;summary:string;why:string};
 const significanceValue=(i:PriorityItem)=>i.reviewed?significanceRank[i.significance??"unassessed"]??0:0;
 const confidenceValue=(i:PriorityItem)=>i.reviewed&&i.evidenceConfidence?confidenceRank[i.evidenceConfidence]??0:0;

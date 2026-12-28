@@ -48,13 +48,13 @@ test("empty 24-hour briefs default to seven days; active briefs default to 24h",
  assert.equal(defaultBriefWindow(rows,now),1);
  assert.equal(defaultBriefWindow(rows,now+3*86400000),7);
 });
-test("global developments prioritise recent reviewed, distinct geographic subjects",()=>{
+test("global developments prioritise recent reviewed, distinct developments",()=>{
  const rows=combineBriefs([],reviewedIncidents,now);
  const picks=globalDevelopments(rows,now);
  assert.equal(picks.length,3);
  assert.ok(picks.every(i=>i.reviewed&&i.why&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000));
- const countries=picks.flatMap(i=>i.countries);
- assert.equal(new Set(countries).size,countries.length);
+ const developments=picks.map(i=>i.developmentKey??i.id);
+ assert.equal(new Set(developments).size,developments.length);
 });
 
 
@@ -88,3 +88,9 @@ test("existing editorial and incident assessments are explicit; automatic source
  const raw=fromNews([{id:"headline",title:"Unconfirmed report",url:"https://example.com/headline",published:"2026-12-26T00:00:00Z",dateType:"published",source:"Example",category:"World",countries:["US"]}])[0];
  assert.equal(raw.reviewed,false);assert.equal(raw.significance,undefined);assert.equal(raw.evidenceConfidence,undefined);
 });
+
+ test("Confirmed evidence outranks High only within the same significance tier",()=>{
+ const rows=[item("critical-high","critical","high",4,["AU"]),item("new-high","high","high",1,["CA"]),item("older-confirmed","high","confirmed",48,["GB"]),item("moderate-confirmed","moderate","confirmed",1,["NZ"])];
+ assert.deepEqual(rows.sort(compareEditorialPriority).map(i=>i.id),["critical-high","older-confirmed","new-high","moderate-confirmed"]);
+ assert.equal(editorialBriefs.find(i=>i.id==="au-cu-travel-advice-20261228").evidenceConfidence,"confirmed");
+ });
