@@ -277,3 +277,30 @@ html{scroll-padding-top:80px}
 .world-panel .map-options>summary{font-size:12px;line-height:1.55}
 .world-panel .map-options-caption{color:#a9b69c;font-size:10px}
 .world-panel .map-options[open]>summary{border-bottom:1px solid #40513d}
+
+/* Global homepage: a compact title in the sticky navigation, and the intelligence wire directly below. */
+.topbar.home-topbar .home-breadcrumb{display:block;flex:1;min-width:0;white-space:nowrap;font:700 14px/1.2 "DM Mono","Courier New",monospace;letter-spacing:.08em;color:#e8e5c8;}
+.topbar.home-topbar .home-breadcrumb b{font-weight:700;}
+.home-search-toggle{display:none;}
+.home-content{padding-top:10px;}
+.home-priority-stack{display:flex;flex-direction:column;gap:0;min-width:0;}
+.home-wire-slot{min-width:0;}
+.home-priority-stack>.public-warning-banner.has-critical-warning{border-color:#b76a65;background:rgba(110,43,43,.28);}
+.home-priority-stack>.public-warning-banner.has-critical-warning .warning-banner-heading span{color:#f4c2ba;font-weight:600;}
+.home-country-shortcut{display:flex;justify-content:flex-end;align-items:center;margin:-3px 0 10px;}
+.home-country-shortcut .text-link{display:inline-flex;align-items:center;gap:6px;padding:3px 0;}
+@media(max-width:680px){
+ .topbar.home-topbar{gap:6px;padding:4px 9px;}
+ .topbar.home-topbar .home-breadcrumb{display:block;font-size:13px;letter-spacing:.045em;}
+ .topbar.home-topbar .header-brand .oib-brand-mark{width:clamp(49px,15vw,64px);}
+ .topbar.home-topbar .global-search{position:static;margin-left:auto;flex:none;}
+ .home-topbar .home-search-toggle{display:grid;place-items:center;width:36px;height:36px;background:#101a13;border:1px solid #4c6047;border-radius:2px;color:#d9e4c8;padding:0;flex:none;}
+ .home-topbar .country-search-panel{display:none;}
+ .home-topbar .home-search-open .country-search-panel{display:block;position:absolute;top:calc(100% + 5px);left:9px;right:9px;z-index:31;background:#18231a;box-shadow:0 8px 22px #0008;border:1px solid #50634a;padding:6px;}
+ .topbar.home-topbar .global-search .searchbox{width:100%;padding:9px;min-height:40px;}
+ .topbar.home-topbar .global-search .searchbox input{font-size:14px;width:100%;min-width:0;}
+ .home-topbar .search-results{position:static;min-width:0;width:100%;box-shadow:none;border:0;margin-top:4px;}
+ .home-content{padding-top:8px;}
+ .home-country-shortcut{margin:-2px 0 9px;}
+}
+@media(max-width:360px){.topbar.home-topbar{gap:4px;padding-inline:6px;}.topbar.home-topbar .home-breadcrumb{font-size:11px;}.home-topbar .home-search-toggle{width:32px;height:34px;}}

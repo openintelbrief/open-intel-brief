@@ -5,6 +5,7 @@ import {getIntegrationToken} from "@vercel/integrations";
 import {attachDatabasePool} from "@vercel/functions";
 import {archiveCandidates,archivePageSize,type ArchiveFilters,type ArchiveReport} from "./archive-model";
 import {archiveSchema,archiveUpsert,archiveStateUpsert} from "./archive-sql";
+import {nonIntelArchivePatterns,isRoutineNonIntelNews} from "./news-relevance";
 import type {NewsItem} from "./feed-parsers";
 const connection=()=>{if(process.env.OIB_DATABASE_URL)return {url:process.env.OIB_DATABASE_URL,alias:"neon/OIB"};const url=process.env.DATABASE_URL;try{if(url&&/\.neon\.(tech|com)$/.test(new URL(url).hostname))return {url,alias:"neon"};}catch{}return null;};
 let schemaReady=false;
@@ -42,6 +43,9 @@ export async function readArchive(filters:ArchiveFilters,limit=archivePageSize):
  try{
   const where:string[]=[],params:(string|number)[]=[];
   const arg=(v:string|number)=>{params.push(v);return "$"+params.length;};
+  const noise=nonIntelArchivePatterns();
+  // Suppress old sports/entertainment metadata without deleting the archive or breaking pagination totals.
+  where.push("NOT ((title ~* "+arg(noise.title)+" OR url ~* "+arg(noise.url)+" OR category ~* "+arg(noise.category)+") AND NOT (title ~* "+arg(noise.strategicException)+"))");
   if(filters.country)where.push("countries @> ARRAY["+arg(filters.country)+"]::text[]");
   if(filters.category)where.push("category = "+arg(filters.category));
   if(filters.reviewed)where.push("date_type = 'reviewed'");
@@ -55,7 +59,7 @@ export async function readArchive(filters:ArchiveFilters,limit=archivePageSize):
    stmt("SELECT collected_at,responding,total,(SELECT min(first_seen) FROM oib_archive_reports) AS first_collected FROM oib_archive_state WHERE id=1",[])
   ],true);
   const s=state[0];
-  return {status:"connected",rows:rows.map(mapRow),total:Number(counts[0]?.total??0),lastCollection:s?.collected_at?new Date(s.collected_at).toISOString():null,firstCollected:s?.first_collected?new Date(s.first_collected).toISOString():null,responding:s?Number(s.responding):null,sources:s?Number(s.total):null};
+  return {status:"connected",rows:rows.map(mapRow).filter(r=>!isRoutineNonIntelNews(r)),total:Number(counts[0]?.total??0),lastCollection:s?.collected_at?new Date(s.collected_at).toISOString():null,firstCollected:s?.first_collected?new Date(s.first_collected).toISOString():null,responding:s?Number(s.responding):null,sources:s?Number(s.total):null};
  }catch(error){if(typeof error==="object"&&error&&"code" in error&&error.code==="42P01")return {...empty,status:"awaiting-collection"};console.error("OIB archive read failed");return {...empty,status:"unavailable"};}
 }
 

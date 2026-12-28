@@ -1,4 +1,5 @@
 import {byCode} from "./countries.ts";
+import {isRoutineNonIntelNews} from "./news-relevance.ts";
 import type {NewsItem} from "./feed-parsers.ts";
 import {sourceTypeForUrl} from "./source-types.ts";
 export type ArchiveReport=NewsItem & { firstSeen:string; lastSeen:string };
@@ -13,7 +14,7 @@ export function archiveCandidates(items:NewsItem[],observed:string):ArchiveRepor
  const map=new Map<string,ArchiveReport>();
  for(const i of items){
   const url=canonicalArticleUrl(i.url),date=Date.parse(i.published);
-  if(!url||!Number.isFinite(date)||date>time||!i.title||!i.source||i.title.length>240)continue;
+  if(!url||!Number.isFinite(date)||date>time||!i.title||!i.source||i.title.length>240||isRoutineNonIntelNews(i))continue;
   const row:ArchiveReport={id:url,url,title:i.title,source:i.source.slice(0,160),published:new Date(date).toISOString(),dateType:i.dateType??"published",sourceType:i.sourceType??sourceTypeForUrl(url),region:i.region,category:i.category,countries:[...new Set((i.countries??[]).filter(c=>!!byCode(c)))],strategic:!!i.strategic,scopeTags:i.scopeTags,firstSeen:observed,lastSeen:observed};
   const prev=map.get(url);
   if(!prev||row.dateType==="reviewed"||prev.dateType==="indexed"&&row.dateType==="published")map.set(url,row);
@@ -31,7 +32,7 @@ export function archiveFilterQuery(f:ArchiveFilters,page=f.page){
 }
 export function filterArchive(rows:ArchiveReport[],f:ArchiveFilters,now=Date.now()){
  const query=f.query.toLowerCase();
- return rows.filter(r=>(!f.country||r.countries?.includes(f.country))&&(!f.category||r.category===f.category)&&(!f.reviewed||r.dateType==="reviewed")&&(!f.days||Date.parse(r.published)>=now-f.days*86400000)&&(!query||r.title.toLowerCase().includes(query)||r.source.toLowerCase().includes(query))).sort((a,b)=>b.published.localeCompare(a.published)||a.url.localeCompare(b.url));
+ return rows.filter(r=>!isRoutineNonIntelNews(r)&&(!f.country||r.countries?.includes(f.country))&&(!f.category||r.category===f.category)&&(!f.reviewed||r.dateType==="reviewed")&&(!f.days||Date.parse(r.published)>=now-f.days*86400000)&&(!query||r.title.toLowerCase().includes(query)||r.source.toLowerCase().includes(query))).sort((a,b)=>b.published.localeCompare(a.published)||a.url.localeCompare(b.url));
 }
 const stop=new Set("about after again amid among announces before being between could first from have into more news over says said than that their there these they this those through under update upon were what when where which while will with would report reports reported".split(" "));
 function words(s:string){return new Set(s.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!stop.has(w))??[]);}

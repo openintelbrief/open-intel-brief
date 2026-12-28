@@ -1,4 +1,5 @@
 import {editorialBriefs,fromReports,type BriefItem} from "./brief.ts";
+import {isRoutineNonIntelNews} from "./news-relevance.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
 export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;dateType?:BriefItem["dateType"]};
@@ -19,7 +20,7 @@ export function isConflictRelated(i:Pick<BriefItem,"title"|"summary"|"topic">):b
 }
 export function selectIntelWire(items:BriefItem[],now:number,incidentIds:ReadonlySet<string>=new Set()):WireItem[]{
  const seen=new Set<string>();const out:WireItem[]=[];
- const fresh=items.filter(i=>i.reviewed&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&i.summary.trim()&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
+ const fresh=items.filter(i=>i.reviewed&&!isRoutineNonIntelNews(i)&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&i.summary.trim()&&Date.parse(i.date)<=now&&Date.parse(i.date)>=now-7*86400000&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
  for(const i of fresh){
   const key=i.developmentKey??i.id;if(seen.has(key)||seen.has(i.url))continue;
   const title=i.title.replace(/^\[?Verification Pending\]?\s*[:—–-]?\s*/i,"").trim();

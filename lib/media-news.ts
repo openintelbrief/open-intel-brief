@@ -1,5 +1,5 @@
 import {plain,strategicHeadline,dedupeNews,type NewsItem} from "./feed-parsers.ts";
-import {primaryCategory,relevanceTags} from "./news-relevance.ts";
+import {primaryCategory,relevanceTags,isRoutineNonIntelNews} from "./news-relevance.ts";
 import {mediaPublishers,sourceTypeForUrl} from "./source-types.ts";
 import {gdeltDate,publisher} from "./incident-reports.ts";
 import {headlineMarkers} from "./location-markers.ts";
@@ -20,7 +20,7 @@ export function parseMediaNews(raw:unknown,now=Date.now()):NewsItem[]{
   const a=v as Record<string,unknown>,date=gdeltDate(a.seendate);
   if(typeof a.title!=="string"||typeof a.url!=="string"||!date)return [];
   const p=publisher(a.url),rawTitle=plain(a.title),stamp=Date.parse(date),signal=strategicHeadline(rawTitle);
-  if(!p||sourceTypeForUrl(p.url)!=="media"||!signal||stamp>now||stamp<now-7*86400000)return [];
+  if(!p||sourceTypeForUrl(p.url)!=="media"||isRoutineNonIntelNews({title:rawTitle,url:p.url})||!signal||stamp>now||stamp<now-7*86400000)return [];
   const {title,category,scopeTags,countries:codes,strategic,maritimePolicy,maritimeSecurity}=signal;
   // General public-interest signals stay in World, not automatically in narrower topic pages.
   if(!scopeTags.length&&!/\b(?:government|parliament|president|prime minister|governor|minister|regulator|supreme court|trade|markets?|currency|debt|taxes|public services|supply chain|shipping|migration|refugees?|humanitarian|disaster|earthquake|floods?|drought|wildfires?|emergency declaration|public health|power supply|infrastructure)\b/i.test(title))return [];

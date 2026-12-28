@@ -1,4 +1,4 @@
-import {newsMatchesScope,topicScopes,isPolicyHeadline,type NewsScope} from "./news-relevance.ts";
+import {newsMatchesScope,topicScopes,isPolicyHeadline,isRoutineNonIntelNews,type NewsScope} from "./news-relevance.ts";
 import {countries,byCode} from "./countries.ts";
 import {headlineMarkers} from "./location-markers.ts";
 import type {IncidentReport} from "./incident-reports.ts";
@@ -25,12 +25,13 @@ const context:Record<string,[string,string]>={
 export function fromReports(items:IncidentReport[]):BriefItem[]{return items.map(r=>{const topic=topicName(r),[why,watch]=context[topic];return {id:r.id,title:r.name,summary:r.summary,why:r.mode==="reviewed"&&r.topics.includes("cyber")?r.reason:why,watch,confidence:r.status==="official-statement"||r.status==="company-confirmed"?"Source-reported · statement":r.status==="under-investigation"?"Unverified claim · investigation reported":r.mode==="reviewed"?"News-reported · reviewed":"Unreviewed headline",date:r.date,dateType:r.dateType,countries:r.countries,topic,source:r.sources[0]?.name??"Source",url:r.sources[0]?.url??"",reviewed:r.mode==="reviewed",...(r.mode==="reviewed"?{significance:r.significance,evidenceConfidence:r.evidenceConfidence}:{})};});}
 export function fromNews(items:NewsItem[]):BriefItem[]{return items.map(n=>{const topic=isPolicyHeadline(n.title)?"Policy":context[n.category]?n.category:"World";const [why,watch]=context[topic];return {id:n.id,title:n.title,summary:n.strategic?"A publisher has reported a conflict or security development. This broad, unreviewed signal is not confirmation of the underlying claims.":"Publisher-reported headline; see the linked report for detail.",why,watch,confidence:n.dateType==="indexed"?"Unreviewed media headline · index time":"Unreviewed headline · source attributed",date:n.published,dateType:n.dateType??"reported",countries:n.countries??headlineMarkers(n.title).filter(m=>m.kind==="country").flatMap(m=>{const c=countries.find(c=>c.name===m.label);return c?[c.code]:[];}),topic,source:n.source,url:n.url,reviewed:false,scopeTags:n.scopeTags};});}
 export function combineBriefs(news:NewsItem[],reports:IncidentReport[],now=Date.now()){
- const used=new Set<string>();return [...editorialBriefs,...fromReports(reports),...fromNews(news)].filter(i=>{const time=Date.parse(i.date),key=i.reviewed?i.id:i.url;if(!Number.isFinite(time)||time>now||!i.url||used.has(key)||(!i.reviewed&&used.has(i.url)))return false;used.add(key);used.add(i.url);return true;}).sort((a,b)=>b.date.localeCompare(a.date));
+ const used=new Set<string>();return [...editorialBriefs,...fromReports(reports),...fromNews(news)].filter(i=>{const time=Date.parse(i.date),key=i.reviewed?i.id:i.url;if(isRoutineNonIntelNews(i)||!Number.isFinite(time)||time>now||!i.url||used.has(key)||(!i.reviewed&&used.has(i.url)))return false;used.add(key);used.add(i.url);return true;}).sort((a,b)=>b.date.localeCompare(a.date));
 }
 export function scopeBrief(items:BriefItem[],code?:string,topic?:string){
+ items=items.filter(i=>!isRoutineNonIntelNews(i));
  if(code)return items.filter(i=>i.countries.includes(code));
  if(!topic||topic==="incidents")return items;
- const scope=topicScopes[topic];return scope?items.filter(i=>newsMatchesScope({title:i.title,topic:i.topic,countries:i.countries,summary:i.reviewed?i.summary:undefined,scopeTags:i.scopeTags},scope)):items;
+ const scope=topicScopes[topic];return scope?items.filter(i=>newsMatchesScope({title:i.title,url:i.url,topic:i.topic,countries:i.countries,summary:i.reviewed?i.summary:undefined,scopeTags:i.scopeTags},scope)):items;
 }
 export function inWindow(items:BriefItem[],days:number,now:number){return items.filter(i=>{const age=now-Date.parse(i.date);return age>=0&&age<=days*86400000;});}
 export function defaultBriefWindow(items:BriefItem[],now:number){return inWindow(items,1,now).length?1:7;}

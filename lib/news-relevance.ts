@@ -1,7 +1,25 @@
 // Conservative headline/topic classification. No operational detail enrichment.
 export type NewsScope="world"|"security"|"geopolitical"|"military"|"energy"|"economy"|"stability"|"cyber"|"ukraine"|"hormuz";
 type TopicScope=Exclude<NewsScope,"world"|"security">;
-type Item={title:string;category?:string;topic?:string;summary?:string;countries?:string[];scopeTags?:Exclude<NewsScope,"world">[]};
+type Item={title:string;url?:string;category?:string;topic?:string;summary?:string;countries?:string[];scopeTags?:Exclude<NewsScope,"world">[]};
+// OIB is an intelligence monitor, not a general entertainment or sports feed.
+// Apply to original headline and article section before any strategic headline rewrite.
+export const nonIntelNewsPatterns={
+ category:/^(?:sport|sports|entertainment|celebrity|celebrities|showbiz|gossip|film|music|television)$/i,
+ url:/(?:^|\/)(?:sports?|sports-news|entertainment(?:-arts|-news)?|arts-and-entertainment|celebrit(?:y|ies)|showbiz|gossip|film-reviews?|movie-reviews?|tv-and-radio|celebrity-news|music-news|red-carpet)(?:[\/?#-]|$)/i,
+ title:/\b(?:sports? news|sports? results|sports? roundup|sports? fixtures?|football|soccer|socceroos|matildas|rugby|cricket|tennis|basketball|baseball|ice hockey|motorsport|formula\s*1|formula one|F1|NBA|NFL|AFL|NRL|NHL|MLB|NCAA|premier league|champions league|world cup|olympics?|paralympics?|wimbledon|grand slam|tour de france|super bowl|head coach|match preview|match results?|transfer deadline|transfer rumours|club role|league standings|celebrity|celebrities|showbiz|red carpet|box office|reality (?:TV|television|show)|movie review|film review|film premiere|movie premiere|film festival|award(?:s)? show|Oscars|Grammy(?:s)?|Emmy(?:s)?|Golden Globes|film star|movie star|television star|TV star|reality star|fashion week|music festival|music awards|television series|TV series|celebrity chef|Hollywood star|Hollywood actor|Bollywood star|pop star|rock star|K-pop|rapper|singer|actress|celebrity gossip|concert tour|album release)\b/i,
+ strategicException:/\b(?:terroris(?:m|t|ts|tic)|terror attack|bomb threat|crowd crush|stampede|mass casualty|evacuation|public safety emergency|public health emergency|earthquake|tsunami|armed conflict|war crimes|human rights abuses?|diplomatic boycott|diplomatic dispute|international sanctions|government sanctions|data breach(?:es)?|cyber[- ]?attacks?|ransomware|cyber incidents?|national security threat|infrastructure disruption|essential services? disruption)\b/i
+};
+export function isRoutineNonIntelNews(i:Pick<Item,"title"|"url"|"category"|"topic">):boolean{
+ const title=i.title,cat=i.category??i.topic??"";
+ const noise=nonIntelNewsPatterns.category.test(cat)||nonIntelNewsPatterns.title.test(title)||nonIntelNewsPatterns.url.test(i.url??"");
+ return noise&&!nonIntelNewsPatterns.strategicException.test(title);
+}
+// PostgreSQL ARE uses \y for word boundaries; use the same patterns for already-archived metadata.
+export function nonIntelArchivePatterns(){
+ const convert=(re:RegExp)=>re.source.replace(/\\b/g,"\\y").replace(/\\\//g,"/");
+ return {category:convert(nonIntelNewsPatterns.category),url:convert(nonIntelNewsPatterns.url),title:convert(nonIntelNewsPatterns.title),strategicException:convert(nonIntelNewsPatterns.strategicException)};
+}
 const patterns={
  military:/\b(?:military(?![- ](?:backed|led|run|appointed))|armed forces|armed conflict|conflict-related (?:development|report)|clashes|fighting|airstrikes?|armed hostilities|hostilities|wars?|wartime|defen[cs]e|NATO|ceasefires?|peacekeeping|disarmament|arms control|security alliance|conflict-related displacement)\b/i,
  geopolitical:/\b(?:diplomac\w*|diplomatic|foreign polic\w*|foreign minister|international relations|summit|bilateral|multilateral|sanctions?|trade truce|trade agreement|peace talks|peace conference|peace negotiations|ceasefire talks|peace process|elections?|territorial dispute|international court|UN Security Council|state visit|regional talks|regional security|diplomatic report|tensions|treaty|recognition of|cross-border cooperation)\b/i,
@@ -25,7 +43,7 @@ export function relevanceTags(item:Item):TopicScope[]{
  if(gulf&&(tags.has("military")||tags.has("geopolitical")||tags.has("energy"))||bypass&&tags.has("energy")&&/\b(?:shipping|transit|export|pipeline|chokepoint|strait|bypass)\b/i.test(text))tags.add("hormuz");
  return [...tags];
 }
-export function newsMatchesScope(item:Item,scope:NewsScope){if(scope==="world")return true;const tags=relevanceTags(item);return scope==="security"?tags.includes("geopolitical")||tags.includes("military"):tags.includes(scope);}
+export function newsMatchesScope(item:Item,scope:NewsScope){if(isRoutineNonIntelNews(item))return false;if(scope==="world")return true;const tags=relevanceTags(item);return scope==="security"?tags.includes("geopolitical")||tags.includes("military"):tags.includes(scope);}
 export function isPolicyHeadline(title:string){return /\b(?:ratif(?:y|ies|ied|ication)|(?:sign|signs|signed|adopt|adopts|adopted|approve|approves|approved|propose|proposes|proposed|negotiate|negotiates|negotiated|urge|urges|urged|call(?:s|ed)? for)\b.{0,85}\b(?:treaty|convention|legislation|bill|agreement|regulation|framework|policy|law)|(?:treaty|convention|bill)\b.{0,50}\b(?:ratification|adopted|approved|signed))\b/i.test(title);}
 export function primaryCategory(title:string,kind:string){
  if(isPolicyHeadline(title))return "Policy";

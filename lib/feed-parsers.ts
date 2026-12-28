@@ -1,7 +1,7 @@
 import {headlineMarkers} from "./location-markers.ts";
 import {countries,byCode} from "./countries.ts";
 import type {SourceType} from "./source-types.ts";
-import {primaryCategory,relevanceTags,type NewsScope} from "./news-relevance.ts";
+import {primaryCategory,relevanceTags,isRoutineNonIntelNews,type NewsScope} from "./news-relevance.ts";
 /** Small, fail-closed parsers for fixed publisher feeds. No upstream HTML is rendered. */
 export function plain(s:string):string{
  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]*>/g," ").replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|ndash|mdash|rsquo|lsquo|rdquo|ldquo);/gi,(_,e:string)=>{
@@ -39,6 +39,7 @@ export function broadRegion(codes:string[],fallback:string){const regions=[...ne
 // Keep strategic awareness of sensitive conflict reporting without republishing casualty,
 // weapon, exact incident or current military movement details. These are source-linked leads.
 export function strategicHeadline(title:string):{title:string;countries:string[];category:string;scopeTags:Exclude<NewsScope,"world">[];strategic:boolean;maritimePolicy?:boolean;maritimeSecurity?:boolean}|null{
+ if(isRoutineNonIntelNews({title}))return null;
  const codes=headlineCountryCodes(title);
  // Select only high-level maritime policy/industrial reporting, not current ship movements.
  const maritimePolicy=/\b(?:naval|navy|maritime|shipbuilding)\b/i.test(title)&&/\b(?:procurement|shipbuilding|budget|legislation|contract|industrial policy|treaty|policy reform|funding|export agreement)\b/i.test(title)&&! /\b(?:deploy\w*|port visits?|arriv\w*|depart\w*|spotted|position\w*|sail\w*|patrol\w*|exercise\w*|drill\w*|operat\w*|locations?|route\w*|strike\w*|attack\w*|missiles?|drones?|warships?|carrier|frigate|destroyer|submarine|USS|HMS|INS|HMAS)\b/i.test(title);
@@ -78,13 +79,13 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now()):NewsItem[
    url=plain(l?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]??"");
   }
   url=safeUrl(url,source);const stamp=Date.parse(tag(raw,"pubDate")||tag(raw,"published")||tag(raw,"updated"));
-  if(!url||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
+  if(!url||isRoutineNonIntelNews({title:rawTitle,url,category:tag(raw,"category")||source.kind})||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
   const codes=signal?.countries??headlineCountryCodes(title);
   if(source.sourceType==="media"&&!signal?.scopeTags.length&&!codes.length)return [];
   return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:source.sourceType??"official",dateType:"published",region:source.sourceType==="media"?broadRegion(codes,source.region):source.region,category:signal?.category??category(title,source.kind),countries:codes,scopeTags:signal?.scopeTags,strategic:signal?.strategic,maritimePolicy:signal?.maritimePolicy,maritimeSecurity:signal?.maritimeSecurity}];
  });
 }
-export function dedupeNews(items:NewsItem[]){const seen=new Set<string>(),urls=new Set<string>();return [...items].sort((a,b)=>b.published.localeCompare(a.published)||(Number(a.region==="Global")-Number(b.region==="Global"))).filter(i=>{const k=i.strategic?i.url:i.title.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(k)||urls.has(i.url))return false;seen.add(k);urls.add(i.url);return true;});}
+export function dedupeNews(items:NewsItem[]){const seen=new Set<string>(),urls=new Set<string>();return items.filter(i=>!isRoutineNonIntelNews(i)).sort((a,b)=>b.published.localeCompare(a.published)||(Number(a.region==="Global")-Number(b.region==="Global"))).filter(i=>{const k=i.strategic?i.url:i.title.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(k)||urls.has(i.url))return false;seen.add(k);urls.add(i.url);return true;});}
 export function parseKev(raw:unknown,now=Date.now()){
  if(!raw||typeof raw!=="object")throw Error("Malformed catalogue");
  const o=raw as {dateReleased?:unknown;count?:unknown;vulnerabilities?:unknown};
