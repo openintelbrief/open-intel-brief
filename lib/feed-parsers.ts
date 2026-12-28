@@ -48,10 +48,10 @@ export function strategicHeadline(title:string):{title:string;countries:string[]
  // Regional maritime security and commercial disruption only; no platforms, tracks or precise sightings.
  const maritimeSecurity=/\b(?:maritime|shipping|commercial shipping|merchant shipping|shipping lanes|strait of hormuz|red sea|suez canal)\b/i.test(title)&&/\b(?:security|trade|disruption\w*|piracy|insurance|sanctions|shipping costs?|navigation rights|access restrictions)\b/i.test(title)&&suitableHeadline(title)&&!/\b(?:deploy\w*|port visits?|arriv\w*|depart\w*|spotted|position\w*|sail\w*|patrol\w*|exercise\w*|drill\w*|operat\w*|locations?|route\w*|vessels?|ships?|coordinates)\b/i.test(title);
  if(maritimeSecurity&&codes.length){const label="Maritime security / trade report · "+codes.slice(0,4).map(c=>byCode(c)?.name??c).join(" / ");return {title:label,countries:codes,category:"Military",scopeTags:["military","geopolitical"],strategic:true,maritimeSecurity:true};}
- // Explosion reports may be promoted only as broad country-level early-warning signals, without claims about cause or responsibility.
+ // Explosion reports use a neutral country-level label. Do not assert the source left the cause unresolved.
  if(codes.length&&(/\bexplosions?\b/i.test(title)||/\bblasts?\b/i.test(title)&&/\b(?:fire|smoke|detonation|heard|rocked|rock|explosion)\b/i.test(title))&&!/\b(?:sports?|box office|sales|profits|population|growth|music|celebrity|AI innovation|online popularity|prices)\b/i.test(title)){
   const conflict=/\b(?:military|airstrikes?|armed conflict|ceasefire|strikes?|hostilities)\b/i.test(title);
-  const label="Explosions reported · "+codes.slice(0,3).map(c=>byCode(c)?.name??c).join(" / ")+"; cause unconfirmed";return {title:label,countries:codes,category:conflict?"Military":"Civil stability",scopeTags:conflict?["military","geopolitical"]:["stability"],strategic:true};
+  const label="Explosions reported · "+codes.slice(0,3).map(c=>byCode(c)?.name??c).join(" / ");return {title:label,countries:codes,category:conflict?"Military":"Civil stability",scopeTags:conflict?["military","geopolitical"]:["stability"],strategic:true};
  }
  const violent=/\b(?:airstrikes?|strikes?|shelling|missiles?|drones?|attacks?|clashes?|fighting|hostilities|bombing|incursion|warships?|aircraft carriers?|submarines?|destroyers?|frigates?|military deployment|troops?|armed forces|military action|naval|USS|HMS|INS|HMAS|deployment)\b/i.test(title);
  const tactical=/\b(?:warships?|aircraft carriers?|submarines?|frigates?|destroyers?|troops?|military deployment|ship movements?|spotted|positioned|deployed|naval|USS|HMS|INS|HMAS|deployment)\b/i.test(title);
@@ -84,7 +84,11 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now(),wireOnly=f
    const l=links.find(a=>/\brel\s*=\s*["']alternate["']/i.test(a))??links.find(a=>! /\brel\s*=/i.test(a));
    url=plain(l?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]??"");
   }
-  url=safeUrl(url,source);const stamp=Date.parse(tag(raw,"pubDate")||tag(raw,"published")||tag(raw,"updated"));
+  url=safeUrl(url,source);
+  const publication=tag(raw,"pubDate")||tag(raw,"published");
+  // Atom's updated stamp alone is not proof that an article was just published.
+  if(wireOnly&&!publication)return [];
+  const stamp=Date.parse(publication||tag(raw,"updated"));
   if(!url||isRoutineNonIntelNews({title:rawTitle,url,category:tag(raw,"category")||source.kind})||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
   // Use all original RSS/Atom section labels, including those following a generic first category.
   const sections=wireOnly?[...raw.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)].flatMap(m=>[plain(m[2]??""),plain(m[1].match(/\blabel\s*=\s*["']([^"']+)["']/i)?.[1]??""),plain(m[1].match(/\bterm\s*=\s*["']([^"']+)["']/i)?.[1]??"")]):[];

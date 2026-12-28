@@ -1,10 +1,10 @@
-export type ReportTimeKind="published"|"indexed"|"reviewed"|"reported"|"issued"|"collected"|"dated";
-const labels:Record<ReportTimeKind,string>={published:"Published",indexed:"Indexed",reviewed:"Reviewed report",reported:"Reported",issued:"Issued",collected:"Collected",dated:"Dated"};
+export type ReportTimeKind="published"|"indexed"|"reviewed"|"reported"|"issued"|"collected"|"dated"|"incident";
+const labels:Record<ReportTimeKind,string>={published:"Published",indexed:"Indexed",reviewed:"Reviewed report",reported:"Reported",issued:"Issued",collected:"Collected",dated:"Dated",incident:"Incident reported"};
 export function reportTime(date:string,kind:ReportTimeKind="reported",now=0){
  const stamp=Date.parse(date);
  if(!Number.isFinite(stamp))return {label:labels[kind],absolute:"Time unavailable",relative:"",dateOnly:false,valid:false};
  // Legacy dated observations use midnight placeholders; do not invent an event or publication time.
- const dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(date)||((kind==="reviewed"||kind==="reported"||kind==="dated")&&/T00:00(?::00(?:\.000)?)?Z$/.test(date));
+ const dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(date)||((kind==="reviewed"||kind==="reported"||kind==="dated"||kind==="incident")&&/T00:00(?::00(?:\.000)?)?Z$/.test(date));
  const iso=new Date(stamp).toISOString(),absolute=dateOnly?iso.slice(0,10)+" UTC · time not supplied":iso.slice(0,16).replace("T"," ")+" UTC";
  let relative="";
  if(now>0){

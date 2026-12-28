@@ -1,18 +1,18 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {publishedIntelWire,publisherWireItems} from "../lib/intel-wire.ts";
+import {publishedIntelWire,publisherWireItems,originalPublisherPublications} from "../lib/intel-wire.ts";
 import {strategicHeadline,parseNews,mediaFeedSources} from "../lib/feed-parsers.ts";
 import {selectGlobalDevelopments} from "../lib/editorial-priority.ts";
 import {editorialBriefs} from "../lib/brief.ts";
 const now=Date.parse("2026-12-28T01:20:00Z");
 const row={id:"example",title:"Sudan recalls ambassador amid diplomatic tensions",url:"https://example.test/news/1",published:"2026-12-28T01:18:00Z",source:"Publisher",sourceType:"media",dateType:"published",region:"Africa",category:"Geopolitics",countries:["SD"]};
 test("fresh breaking publisher leads are shown only as pending, with original dates",()=>{
- const old={...row,id:"old",published:"2026-12-27T12:00:00Z"},indexed={...row,id:"indexed",dateType:"indexed"},sports={...row,id:"sport",title:"Celebrity gossip about ambassador"};
+ const old={...row,id:"old",url:"https://example.test/news/old",published:"2026-12-27T12:00:00Z"},indexed={...row,id:"indexed",url:"https://example.test/news/indexed",dateType:"indexed"},sports={...row,id:"sport",url:"https://example.test/news/sport",title:"Celebrity gossip about ambassador"};
  const entries=publisherWireItems([row,old,indexed,sports],now);assert.equal(entries.length,1);assert.equal(entries[0].status,"Verification Pending");assert.equal(entries[0].date,row.published);
  const wire=publishedIntelWire(now,[row]);assert.equal(wire[0].id,"publisher:example");assert.ok(wire.some(i=>i.id==="lb-beirut-fire-20261228"));assert.ok(!selectGlobalDevelopments(editorialBriefs,now).some(i=>i.id==="lb-beirut-fire-20261228"));
 });
 test("explosion reports retain broad geographical context but not cause claims or tactical details",()=>{
- const signal=strategicHeadline("Explosions rock Beirut amid disputed claims of strikes");assert.ok(signal?.strategic);assert.deepEqual(signal.countries,["LB"]);assert.equal(signal.title,"Explosions reported · Lebanon; cause unconfirmed");
+ const signal=strategicHeadline("Explosions rock Beirut amid disputed claims of strikes");assert.ok(signal?.strategic);assert.deepEqual(signal.countries,["LB"]);assert.equal(signal.title,"Explosions reported · Lebanon");
 });
 
 test("rolling liveblogs are not treated as discrete recent articles, duplicate election headlines are grouped",()=>{const a={...row,id:"e1",title:"Serbia presidential election results announced",url:"https://example.test/news/e1"},b={...a,id:"e2",title:"Serbian presidential election winner declared",url:"https://example.test/news/e2"},blog={...row,id:"blog",url:"https://example.test/liveblog/today"};assert.equal(publisherWireItems([blog],now).length,0);assert.equal(publishedIntelWire(now,[a,b]).filter(i=>i.title.includes("presidential election")).length,1);assert.equal(strategicHeadline("Explosion reported in Beirut").category,"Civil stability");});
@@ -66,4 +66,31 @@ test("a reviewed strike announcement replaces the matched pending item, not unre
  assert.ok(!rows.some(r=>r.id==="publisher:duplicate-cuba"));
  assert.ok(rows.some(r=>r.id==="publisher:distinct-cuba"));
  assert.equal(rows.find(r=>r.id==="us-cu-strike-announcement-20261228")?.status,"Source-reported");
+});
+
+test("an Atom updated stamp alone does not turn an old story into breaking news",()=>{
+ const source={id:"example",name:"Example",url:"https://example.test/feed",region:"Global",kind:"World",hosts:["example.test"],sourceType:"media"};
+ const xml='<feed><entry><title>Sudan recalls ambassador amid diplomatic tensions</title><link rel="alternate" href="https://example.test/story"/><updated>2026-12-28T01:19:00Z</updated></entry></feed>';
+ assert.equal(parseNews(xml,source,now,true).length,0);
+ const both=xml.replace("<updated>","<published>2026-12-27T18:00:00Z</published><updated>");
+ const lead=parseNews(both,source,now,true)[0];
+ assert.equal(lead.published,"2026-12-27T18:00:00.000Z");
+ assert.equal(publisherWireItems([lead],now).length,0);
+});
+test("duplicate links cannot restart the same article's breaking window",()=>{
+ const first={...row,published:"2026-12-27T18:00:00Z"};
+ const update={...row,url:row.url+"?rss=1"};
+ assert.deepEqual(originalPublisherPublications([update,first]),[first]);
+ assert.equal(publisherWireItems([update,first],now).length,0);
+ assert.equal(publisherWireItems([update,{...first,url:"https://example.test/news/separate"}],now).length,1);
+});
+test("Beirut follow-up is merged into the reviewed account without confusing incident and publication dates",()=>{
+ const at=Date.parse("2026-12-28T10:00:00Z");
+ const followup={...row,id:"lb-followup",title:"Explosions reported · Lebanon",countries:["LB"],url:"https://www.aljazeera.com/video/newsfeed/2026/12/28/hezbollah-mp-says-beirut-shoe-factory-blast-was-caused-by-chemical-fire?traffic_source=rss",published:"2026-12-28T07:20:59Z",wireEligible:true};
+ const items=publishedIntelWire(at,[followup]);
+ assert.ok(!items.some(i=>i.id==="publisher:lb-followup"));
+ const reviewed=items.find(i=>i.id==="lb-beirut-fire-20261228");
+ assert.equal(reviewed.incidentDate,"2026-12-27T23:21:00Z");
+ assert.equal(reviewed.date,"2026-12-27T23:59:57Z");
+ assert.match(reviewed.title,/MP attributes/);
 });

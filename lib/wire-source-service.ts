@@ -1,5 +1,6 @@
 import {unstable_cache} from "next/cache";
-import {feedSources,mediaFeedSources,parseNews,dedupeNews,type NewsItem} from "./feed-parsers";
+import {feedSources,mediaFeedSources,parseNews,type NewsItem} from "./feed-parsers";
+import {originalPublisherPublications} from "./intel-wire";
 const rapidSources=[...mediaFeedSources.filter(s=>s.id!=="globalvoices"),...feedSources.filter(s=>s.id==="un")];
 // Fixed publisher feeds; shared cache keeps rapid banner polling separate from the slower global news index.
 export const breakingPublisherFeed=unstable_cache(async()=>{
@@ -9,5 +10,5 @@ export const breakingPublisherFeed=unstable_cache(async()=>{
    return parseNews(body,s,Date.now(),true);
   }catch{return [] as NewsItem[];}
  }));
- return dedupeNews(batches.flat());
-},["oib-breaking-publisher-wire-v2"],{revalidate:60});
+ return originalPublisherPublications(batches.flat());
+},["oib-breaking-publisher-wire-v3"],{revalidate:60});

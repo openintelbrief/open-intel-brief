@@ -106,12 +106,12 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
   return <div key={slot+":"+report.id} className={`${styles.slide} ${current&&report.conflictRelated?styles.conflictPulse:""} ${current?"":styles.side}`} aria-hidden={!current}>
    <span className={`${styles.badge} ${badgeClass(report)}`}>{report.status}</span>
    <button type="button" tabIndex={current?0:-1} className={styles.headline} aria-expanded={current&&expanded} aria-controls="intel-wire-details" onClick={()=>{if(!current)return;setActiveId(report.id);setExpanded(v=>!v);}}>{report.headline}</button>
-   <span className={styles.meta}><span className={styles.source} title={report.source}>{report.source}</span><time className={styles.age} dateTime={report.date} title={date.label+" · "+date.absolute}>{age}</time></span>
+   <span className={styles.meta}><span className={styles.source} title={report.source}>{report.source}</span><time className={styles.age} dateTime={report.date} title={date.label+" · "+date.absolute}>{date.label} {age}</time></span>
   </div>;
  }
  return <section className={styles.wire} aria-label="OIB intelligence wire" onPointerEnter={e=>{if(e.pointerType==="mouse")setHovered(true);}} onPointerLeave={e=>{if(e.pointerType==="mouse")setHovered(false);}} onFocusCapture={e=>setFocused(e.target.matches(":focus-visible"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
   <div className={styles.bar}>
-   <div className={styles.brand}><span className={`${styles.live} ${failed?styles.stale:""}`} title={failed?"Last refresh failed; retained reports shown":"Live display · checks newly published OIB reports every minute"}><span aria-hidden="true" className={styles.dot}/>{failed?"STALE":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
+   <div className={styles.brand}><span className={`${styles.live} ${failed?styles.stale:""}`} title={failed?"Last refresh failed; retained reports shown":"Live feed · times refer to reports, not incidents unless labelled"}><span aria-hidden="true" className={styles.dot}/>{failed?"STALE":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
    {item?<div className={`${styles.viewport} ${pressed?styles.grabbing:""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={e=>finishPointer(e)} onPointerCancel={e=>finishPointer(e,true)} onLostPointerCapture={e=>finishPointer(e,true)} onPointerLeave={e=>{if(gesture.current&&!gesture.current.dragged)finishPointer(e,true);}} onClickCapture={e=>{if(suppressClick.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>
     <div className={`${styles.track} ${movement||returning?styles.sliding:""}`} style={{transform:`translate3d(calc(${-100-movement*100}% + ${dragX}px),0,0)`}}>
      {renderSlide(items[(index-1+items.length)%items.length],"previous")}
@@ -128,7 +128,7 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
   </div>
   {expanded&&item&&<div id="intel-wire-details" className={styles.detail}>
    <div className={styles.detailHead}><strong>{item.title}</strong><button type="button" aria-label="Close intelligence brief" onClick={()=>setExpanded(false)}><X size={16}/></button></div>
-   <div className={styles.detailMeta}><span className={`${styles.badge} ${badgeClass(item)}`}>{item.status}</span><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/></div>
+   <div className={styles.detailMeta}><span className={`${styles.badge} ${badgeClass(item)}`}>{item.status}</span><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/>{item.incidentDate&&<ReportTimestamp date={item.incidentDate} kind="incident"/>}</div>
    <p>{item.summary}</p><p><b>Why it matters:</b> {item.why}</p><p><b>Watch next:</b> {item.watch}</p>
    <small>{item.confidence}</small><a href={item.url} target="_blank" rel="noreferrer">Read original source · {item.source}</a>
   </div>}
