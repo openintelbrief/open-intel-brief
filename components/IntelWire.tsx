@@ -17,7 +17,7 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
  const [paused,setPaused]=useState(false),[hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[expanded,setExpanded]=useState(false),[failed,setFailed]=useState(false);
  const [sourceHealth,setSourceHealth]=useState<WireSourceHealth|null>(null);
  const staleSources=!!sourceHealth&&(sourceHealth.responding===0||!!clock&&clock-Date.parse(sourceHealth.checkedAt)>7*60000);
- const limited=!!sourceHealth&&sourceHealth.responding<sourceHealth.total;
+ const partial=!!sourceHealth&&sourceHealth.responding<sourceHealth.total;
  const [movement,setMovement]=useState<-1|0|1>(0),[pressed,setPressed]=useState(false),[dragX,setDragX]=useState(0),[returning,setReturning]=useState(false);
  const gesture=useRef<{id:number;x:number;y:number;dragged:boolean}|null>(null),suppressClick=useRef(false),interaction=useRef(false),latestId=useRef(initialItems[0]?.id);
  const index=Math.max(0,items.findIndex(i=>i.id===activeId)),item=items[index];
@@ -118,7 +118,7 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
  }
  return <section className={styles.wire} aria-label="OIB intelligence wire" onPointerEnter={e=>{if(e.pointerType==="mouse")setHovered(true);}} onPointerLeave={e=>{if(e.pointerType==="mouse")setHovered(false);}} onFocusCapture={e=>setFocused(e.target.matches(":focus-visible"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
   <div className={styles.bar}>
-   <div className={styles.brand}><span className={`${styles.live} ${failed||staleSources||limited?styles.stale:""}`} title={failed||staleSources?"Source collection unavailable or stale; retained reports may be shown":limited?"Some publisher sources unavailable":"Live publisher feed · report times are original publication times"}><span aria-hidden="true" className={styles.dot}/>{failed||staleSources?"STALE":!sourceHealth?"CHECKING":limited?"LIMITED":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
+   <div className={styles.brand}><span className={`${styles.live} ${failed||staleSources?styles.stale:""}`} title={failed||staleSources?"Source collection unavailable or stale; retained reports may be shown":partial?"Live publisher feed · some sources unavailable":"Live publisher feed · report times are original publication times"}><span aria-hidden="true" className={styles.dot}/>{failed||staleSources?"STALE":!sourceHealth?"CHECKING":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
    {item?<div className={`${styles.viewport} ${pressed?styles.grabbing:""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={e=>finishPointer(e)} onPointerCancel={e=>finishPointer(e,true)} onLostPointerCapture={e=>finishPointer(e,true)} onPointerLeave={e=>{if(gesture.current&&!gesture.current.dragged)finishPointer(e,true);}} onClickCapture={e=>{if(suppressClick.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>
     <div className={`${styles.track} ${movement||returning?styles.sliding:""}`} style={{transform:`translate3d(calc(${-100-movement*100}% + ${dragX}px),0,0)`}}>
      {renderSlide(items[(index-1+items.length)%items.length],"previous")}
