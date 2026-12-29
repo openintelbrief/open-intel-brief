@@ -24,11 +24,12 @@ export function isConflictRelated(i:Pick<BriefItem,"title"|"summary"|"topic">):b
  return /\b(?:conflict-related development|armed conflict|armed clashes?|armed hostilities|border clashes?|border fighting|border tensions|ceasefire|air strikes?|airstrikes?|military intervention|military action|military strikes?|military involvement|military escalation|military operations?|naval confrontation|hostilities|fighting|shelling|missile strikes?|drone strikes?|bombardment|invasion|warfare|war|combat|cross-border attacks?|cross-border strikes?)\b/i.test(text);
 }
 // Reviewed significant events can remain visible longer than unreviewed publisher leads.
-// Low/unassessed items are not important news, except immediate, concrete emergencies explicitly
-// flagged as pending by an editor (uncertainty about cause is not a reason to hide the event).
+// Explicit editorial Live Wire leads have their own six-hour window independent of significance.
+// This does not promote routine or unverified items into Key Global Developments.
 function reviewedWireEligible(i:BriefItem,now:number,incidentIds:ReadonlySet<string>):boolean{
  const age=now-Date.parse(i.date);
  if(!Number.isFinite(age)||age<0||isWireNonEvent({title:i.title,url:i.url})||!i.reviewed)return false;
+ if(i.liveWire===true&&!incidentIds.has(i.id)&&age<=6*3600000)return true;
  if(i.significance==="critical"||i.significance==="high")return age<=48*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
  if(i.significance==="moderate")return age<=24*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
  return !incidentIds.has(i.id)&&age<=6*3600000&&wireStatus(i)==="Verification Pending"&&isAcuteWireEvent(i.title)&&isMaterialWireEvent({title:i.title,url:i.url});
