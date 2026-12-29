@@ -7,7 +7,7 @@ import {editorialBriefs} from "../lib/brief.ts";
 const now=Date.parse("2026-12-28T01:20:00Z");
 const row={id:"example",title:"Sudan recalls ambassador amid diplomatic tensions",url:"https://example.test/news/1",published:"2026-12-28T01:18:00Z",source:"Publisher",sourceType:"media",dateType:"published",region:"Africa",category:"Geopolitics",countries:["SD"]};
 test("fresh breaking publisher leads are shown only as pending, with original dates",()=>{
- const old={...row,id:"old",url:"https://example.test/news/old",published:"2026-12-27T12:00:00Z"},indexed={...row,id:"indexed",url:"https://example.test/news/indexed",dateType:"indexed"},sports={...row,id:"sport",url:"https://example.test/news/sport",title:"Celebrity gossip about ambassador"};
+ const old={...row,id:"old",url:"https://example.test/news/old",published:"2026-12-20T12:00:00Z"},indexed={...row,id:"indexed",url:"https://example.test/news/indexed",dateType:"indexed"},sports={...row,id:"sport",url:"https://example.test/news/sport",title:"Celebrity gossip about ambassador"};
  const entries=publisherWireItems([row,old,indexed,sports],now);assert.equal(entries.length,1);assert.equal(entries[0].status,"Verification Pending");assert.equal(entries[0].date,row.published);
  const wire=publishedIntelWire(now,[row]);assert.equal(wire[0].id,"publisher:example");assert.ok(wire.some(i=>i.id==="lb-beirut-fire-20261228"));assert.ok(!selectGlobalDevelopments(editorialBriefs,now).some(i=>i.id==="lb-beirut-fire-20261228"));
 });
@@ -30,12 +30,12 @@ test("live wire fails closed on commentary, explainers, routine news and generic
  "Conflict-related development · Lebanon",
  "Regional security and diplomatic report · Sudan",
  "Could military intervention happen in Cuba?",
- "Government announces annual diplomatic summit",
+
  ];
  const rejected=cases.map((title,n)=>({...row,id:"r"+n,title,url:"https://example.test/news/"+n}));
  rejected.push({...row,title:"Vodafone confirms UK customer data breach",url:"https://example.test/opinion/vodafone"});
  assert.equal(publisherWireItems(rejected,now).length,0);
- const accepted=["Vodafone confirms UK customer data breach","Electrolux says cyberattack may impact 18,000 customers","Sudan recalls ambassador to Ethiopia","CARICOM offers to mediate between Cuba and the US","Sudan declares Ethiopia an aggressor state","Serbia presidential election results announced","Explosions reported in Lebanon","Government issues tsunami warning"];
+ const accepted=["Government announces annual diplomatic summit","Vodafone confirms UK customer data breach","Electrolux says cyberattack may impact 18,000 customers","Sudan recalls ambassador to Ethiopia","CARICOM offers to mediate between Cuba and the US","Sudan declares Ethiopia an aggressor state","Serbia presidential election results announced","Explosions reported in Lebanon","Government issues tsunami warning"];
  assert.equal(publisherWireItems(accepted.map((title,n)=>({...row,id:"a"+n,title,url:"https://example.test/news/a"+n})),now).length,accepted.length);
 });
 test("wire RSS uses every section and original headline before rewrites; broader news feed still retains non-wire stories",()=>{
@@ -76,10 +76,10 @@ test("an Atom updated stamp alone does not turn an old story into breaking news"
  const both=xml.replace("<updated>","<published>2026-12-27T18:00:00Z</published><updated>");
  const lead=parseNews(both,source,now,true)[0];
  assert.equal(lead.published,"2026-12-27T18:00:00.000Z");
- assert.equal(publisherWireItems([lead],now).length,0);
+ assert.equal(publisherWireItems([lead],now)[0].date,"2026-12-27T18:00:00.000Z");
 });
 test("duplicate links cannot restart the same article's breaking window",()=>{
- const first={...row,published:"2026-12-27T18:00:00Z"};
+ const first={...row,published:"2026-12-20T18:00:00Z"};
  const update={...row,url:row.url+"?rss=1"};
  assert.deepEqual(originalPublisherPublications([update,first]),[first]);
  assert.equal(publisherWireItems([update,first],now).length,0);
@@ -157,4 +157,10 @@ test("fresh strategic diplomatic and civilian developments retain specific conte
  const rows=publisherWireItems(parseNews(xml,source,now,true),now);
  assert.equal(rows.length,1);assert.match(rows[0].title,/^Commercial vessel strike reported · Oman/);assert.equal(rows[0].status,"Verification Pending");assert.doesNotMatch(rows[0].title,/projectiles|transiting/);
  assert.equal(publisherWireItems([{...row,title:"Navy tanker hit in military exercise"}],now).length,0);
+ });
+
+ test("rolling raw wire accepts relevant source reports before significance or corroboration, and fills from older genuine publication times only as needed",()=>{
+ const reports=Array.from({length:60},(_,n)=>({...row,id:"raw-"+n,url:"https://example.test/raw/"+n,title:"Foreign minister comments on regional security "+n,published:new Date(now-(n+1)*3600000).toISOString()}));
+ const out=publishedIntelWire(now,reports);
+ assert.equal(out.length,50);assert.equal(out[0].id,"publisher:raw-0");assert.ok(out.filter(i=>i.id.startsWith("publisher:raw-")).every(i=>i.status==="Verification Pending"));assert.ok(out.every((i,n)=>n===0||Date.parse(out[n-1].date)>=Date.parse(i.date)));
  });

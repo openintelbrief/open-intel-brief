@@ -15,5 +15,5 @@ export const breakingPublisherSnapshot=unstable_cache(async():Promise<WirePublis
   }catch{return {ok:false,items:[] as NewsItem[]};}
  }));
  return {items:originalPublisherPublications(batches.flatMap(b=>b.items)),sourceHealth:{checkedAt:new Date().toISOString(),responding:batches.filter(b=>b.ok).length,total:batches.length}};
-},["oib-breaking-publisher-wire-v6"],{revalidate:60});
+},["oib-breaking-publisher-wire-v7"],{revalidate:60});
 export async function breakingPublisherFeed(){return (await breakingPublisherSnapshot()).items;}

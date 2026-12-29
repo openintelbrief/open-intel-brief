@@ -1,6 +1,6 @@
 import {headlineMarkers} from "./location-markers.ts";
 import {countries,byCode} from "./countries.ts";
-import {isMaterialWireEvent,publicConsequence} from "./wire-eligibility.ts";
+import {isRawWireLead,publicConsequence} from "./wire-eligibility.ts";
 import type {SourceType} from "./source-types.ts";
 import {primaryCategory,relevanceTags,isRoutineNonIntelNews,type NewsScope} from "./news-relevance.ts";
 /** Small, fail-closed parsers for fixed publisher feeds. No upstream HTML is rendered. */
@@ -107,7 +107,7 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now(),wireOnly=f
   if(!url||isRoutineNonIntelNews({title:rawTitle,url,category:tag(raw,"category")||source.kind})||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
   // Use all original RSS/Atom section labels, including those following a generic first category.
   const sections=wireOnly?[...raw.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)].flatMap(m=>[plain(m[2]??""),plain(m[1].match(/\blabel\s*=\s*["']([^"']+)["']/i)?.[1]??""),plain(m[1].match(/\bterm\s*=\s*["']([^"']+)["']/i)?.[1]??"")]):[];
-  if(wireOnly&&!isMaterialWireEvent({title:rawTitle,url,sections}))return [];
+  if(wireOnly&&!isRawWireLead({title:rawTitle,url,sections,category:signal?.category??source.kind}))return [];
   const codes=signal?.countries??headlineCountryCodes(title);
   if(source.sourceType==="media"&&!signal?.scopeTags.length&&!codes.length)return [];
   return [{id:url,title,url,published:new Date(stamp).toISOString(),source:source.name,sourceType:source.sourceType??"official",dateType:"published",region:source.sourceType==="media"?broadRegion(codes,source.region):source.region,category:signal?.category??category(title,source.kind),countries:codes,scopeTags:signal?.scopeTags,strategic:signal?.strategic,...(wireOnly?{wireEligible:true}:{}),maritimePolicy:signal?.maritimePolicy,maritimeSecurity:signal?.maritimeSecurity}];

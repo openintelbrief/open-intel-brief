@@ -52,3 +52,15 @@ export function isMaterialWireEvent(i:LeadMetadata):boolean{
  if(/\b(?:could|might|may|possible|potential)\b.{0,32}\b(?:intervention|invasion|war|attack|strike|coup|collapse|outage)\b/i.test(t)&&!/\b(?:confirmed|reported|declared|announced|recalled|disclosed|detected)\b/i.test(t))return false;
  return publicConsequence(t)!==null||scheduledEmergencyDiplomacy.test(t)||severeFireWarning.test(t)||diplomaticAction.test(t)||policyAction.test(t)||nationalPolitics.test(t)||isAcuteWireEvent(t)||(cyberTopic.test(t)&&cyberEvent.test(t)&&cyberImpact.test(t));
 }
+
+// The rolling wire is a source feed, not an editorial significance screen. A report need
+// only be relevant and attributable; verified claims are evaluated by the separate editorial tier.
+export function isRawWireLead(i:LeadMetadata):boolean{
+ const t=i.title.trim();
+ if(!t||isWireNonEvent(i)||isGenericWireHeadline(t)||/\b(?:uncertain future|dilemma|risk increases as companies consider)\b/i.test(t))return false;
+ if(/\b(?:warships?|aircraft carriers?|submarines?|frigates?|destroyers?|navy tankers?|military vessels?)\b/i.test(t)&&/\b(?:spotted|positioned|deployed|exercise|patrol|movements?|locations?|hit|struck)\b/i.test(t))return false;
+ if(/\b(?:denies?|denied|has not|have not|did not|didn't)\b.{0,45}\b(?:cut|sever(?:ed|s)?|suspend(?:ed|s)?)\b.{0,45}\bdiplomatic (?:ties|relations)\b/i.test(t))return false;
+ if(isMaterialWireEvent(i))return true;
+ if(/\b(?:geopolitic\w*|military|defence|defense|armed forces|diplomac\w*|diplomatic|government|president|prime minister|foreign minister|parliament|congress|elections?|sanctions?|tariffs?|ceasefire|peace talks|humanitarian|human rights|protests?|unrest|migration|border|refugees?|cyber\w*|data breach|ransomware|oil|energy|electricity|fuel|power outage|shipping|econom\w*|central bank|inflation|trade|critical infrastructure|public health|earthquake|flood\w*|wildfire\w*|bushfire\w*|cyclone|emergency|evacuation)\b/i.test(t))return true;
+ return /^(?:Geopolitics|Military|Energy|Economy|Civil stability|Cyber|Policy)$/i.test(i.category??"");
+}

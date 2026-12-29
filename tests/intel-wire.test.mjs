@@ -80,6 +80,6 @@ test("reviewed wire excludes low significance, stale moderate stories and non-ev
  const pending={...confirmed,id:"pending",url:"https://example.test/pending",title:"Verification Pending — Government announces border policy",significance:"unassessed",evidenceConfidence:"low",confidence:"Verification Pending"};
  assert.deepEqual(selectIntelWire([confirmed,pending],now).map(i=>i.status),["Verified","Verification Pending"]);
  assert.equal(selectIntelWire([{...confirmed,liveWire:false},{...pending,liveWire:false}],now).length,0);
- assert.equal(selectIntelWire([{...confirmed,reviewed:false},{...confirmed,date:"2026-12-27T17:59:59Z"},{...confirmed,title:"Opinion: Taiwan releases daily report"}],now).length,0);
+ assert.equal(selectIntelWire([{...confirmed,reviewed:false},{...confirmed,date:"2026-12-20T23:59:59Z"},{...confirmed,title:"Opinion: Taiwan releases daily report"}],now).length,0);
  assert.ok(publishedIntelWire(Date.parse("2026-12-29T05:05:00Z")).some(i=>i.id==="tw-mnd-daily-summary-20261229"&&i.status==="Verified"));
  });

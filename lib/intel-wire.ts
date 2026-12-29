@@ -1,11 +1,13 @@
 import {editorialBriefs,fromReports,publisherArticleKey,type BriefItem} from "./brief.ts";
 import {isRoutineNonIntelNews} from "./news-relevance.ts";
 import {headlineCountryCodes,type NewsItem} from "./feed-parsers.ts";
-import {isAcuteWireEvent,isGenericWireHeadline,isMaterialWireEvent,isWireNonEvent} from "./wire-eligibility.ts";
+import {isAcuteWireEvent,isGenericWireHeadline,isMaterialWireEvent,isRawWireLead,isWireNonEvent} from "./wire-eligibility.ts";
 import {reviewedIncidents} from "./incident-snapshots.ts";
 export type WireStatus="Verified"|"Source-reported"|"Verification Pending";
 export type WireItem={id:string;headline:string;title:string;summary:string;why:string;watch:string;status:WireStatus;conflictRelated:boolean;confidence:string;source:string;url:string;date:string;incidentDate?:string;dateType?:BriefItem["dateType"];countries?:string[]};
 export const MAX_WIRE_ITEMS=50;
+// Fallback window only: newest fifty distinct actual publication dates win.
+const RAW_WIRE_WINDOW=7*86400000;
 const pending=/\bverification pending\b/i;
 const firstSentence=(s:string)=>Array.from(new Intl.Segmenter("en-AU",{granularity:"sentence"}).segment(s.trim()))[0]?.segment.trim()??"";
 export function wireStatus(i:Pick<BriefItem,"title"|"confidence"|"evidenceConfidence">):WireStatus{
@@ -24,12 +26,12 @@ export function isConflictRelated(i:Pick<BriefItem,"title"|"summary"|"topic">):b
  return /\b(?:conflict-related development|armed conflict|armed clashes?|armed hostilities|border clashes?|border fighting|border tensions|ceasefire|air strikes?|airstrikes?|military intervention|military action|military strikes?|military involvement|military escalation|military operations?|naval confrontation|hostilities|fighting|shelling|missile strikes?|drone strikes?|bombardment|invasion|warfare|war|combat|cross-border attacks?|cross-border strikes?)\b/i.test(text);
 }
 // Reviewed significant events can remain visible longer than unreviewed publisher leads.
-// Explicit editorial Live Wire leads have their own six-hour window independent of significance.
+// Explicit editorial Live Wire leads share the rolling source window independent of significance.
 // This does not promote routine or unverified items into Key Global Developments.
 function reviewedWireEligible(i:BriefItem,now:number,incidentIds:ReadonlySet<string>):boolean{
  const age=now-Date.parse(i.date);
  if(!Number.isFinite(age)||age<0||isWireNonEvent({title:i.title,url:i.url})||!i.reviewed)return false;
- if(i.liveWire===true&&!incidentIds.has(i.id)&&age<=6*3600000)return true;
+ if(i.liveWire===true&&!incidentIds.has(i.id)&&age<=RAW_WIRE_WINDOW)return true;
  if(i.significance==="critical"||i.significance==="high")return age<=48*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
  if(i.significance==="moderate")return age<=24*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
  return !incidentIds.has(i.id)&&age<=6*3600000&&wireStatus(i)==="Verification Pending"&&isAcuteWireEvent(i.title)&&isMaterialWireEvent({title:i.title,url:i.url});
@@ -60,7 +62,7 @@ export function originalPublisherPublications(items:NewsItem[]):NewsItem[]{
  return [...earliest.values()];
 }
 export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
- return originalPublisherPublications(items.filter(i=>i.dateType==="published")).filter(i=>(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isGenericWireHeadline(i.title)&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-6*3600000&&(i.wireEligible===true||i.wireEligible===undefined&&isMaterialWireEvent(i))).map(i=>({
+ return originalPublisherPublications(items.filter(i=>i.dateType==="published")).filter(i=>(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isGenericWireHeadline(i.title)&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-RAW_WIRE_WINDOW&&(i.wireEligible===true||i.wireEligible===undefined&&isRawWireLead(i))).map(i=>({
   id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"Publisher reports: "+firstSentence(i.title).replace(/[.!?]$/,"")+". Independent review is pending.",why:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Legislative opposition may shape political support for further military action; it does not establish a new incident.":"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Public legislative deliberations and official responses.":"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published",countries:i.countries?.length?i.countries:headlineCountryCodes(i.title)
  }));
 }
