@@ -26,6 +26,8 @@ const cyberImpact=/\b(?:customers?|patients?|passengers?|users?|residents?|emplo
 export function publicConsequence(title:string):{label:string;category:"Geopolitics"|"Civil stability"}|null{
  const t=title.trim();
  if(isWireNonEvent({title:t})||/\b(?:could|might|may|would|possible|potential|considering|plans? to|threatens? to|denies|denied|not|no plans|rumou?r)\b/i.test(t))return null;
+ // Admit concrete reports of civilian commercial vessel strikes, without publishing positions or movements.
+ if(/\b(?:tankers?|merchant (?:ships?|vessels?)|cargo (?:ships?|vessels?)|commercial (?:ships?|vessels?))\b/i.test(t)&&/\b(?:UKMTO|maritime|shipping|strait|Gulf|Red Sea|sea lanes|offshore|at sea)\b/i.test(t)&&/\b(?:struck|hit|attacked|damaged)\b/i.test(t)&&!/\b(?:warships?|naval vessels?|military vessels?|navy tanker|fleet tanker|refuelling tanker)\b/i.test(t))return {label:"Commercial vessel strike reported",category:"Geopolitics"};
  if(/\b(?:severs?|severed|cuts?|breaks? off)\b.{0,60}\bdiplomatic (?:ties|relations)\b/i.test(t))return {label:"Diplomatic relations severed",category:"Geopolitics"};
  if(/\b(?:suspends?|suspended)\b.{0,60}\bdiplomatic (?:ties|relations)\b/i.test(t))return {label:"Diplomatic relations suspended",category:"Geopolitics"};
  if(/\b(?:calls? for|called for|requests?|requested|seeks?|sought|asks? for)\b.{0,75}\bemergency\b.{0,55}\b(?:UN|United Nations|Security Council)\b/i.test(t)||/\b(?:calls? for|requests?|seeks?)\b.{0,50}\b(?:UN|United Nations|Security Council)\b.{0,40}\bemergency (?:meeting|session)\b/i.test(t))return {label:"Emergency UN meeting requested",category:"Geopolitics"};

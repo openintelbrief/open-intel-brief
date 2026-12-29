@@ -149,3 +149,12 @@ test("fresh strategic diplomatic and civilian developments retain specific conte
  assert.ok(publisherWireItems(rows,now).every(i=>i.status==="Verification Pending"));
  assert.equal(strategicHeadline(rows[0].title)?.title,"Emergency UN meeting scheduled · Cuba");
  });
+
+ test("UKMTO-style commercial tanker strike headlines enter the wire without tactical details",()=>{
+ const title="Two tankers struck by projectiles near Oman while transiting Hormuz, UKMTO says";
+ const source=mediaFeedSources.find(s=>s.id==="aljazeera");
+ const xml="<rss><channel><item><title>"+title+"</title><link>https://www.aljazeera.com/news/hormuz-tankers</link><pubDate>2026-12-28T01:18:00Z</pubDate><category>World</category></item></channel></rss>";
+ const rows=publisherWireItems(parseNews(xml,source,now,true),now);
+ assert.equal(rows.length,1);assert.match(rows[0].title,/^Commercial vessel strike reported · Oman/);assert.equal(rows[0].status,"Verification Pending");assert.doesNotMatch(rows[0].title,/projectiles|transiting/);
+ assert.equal(publisherWireItems([{...row,title:"Navy tanker hit in military exercise"}],now).length,0);
+ });
