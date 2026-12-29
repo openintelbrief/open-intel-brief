@@ -61,3 +61,16 @@ test("reviewed wire excludes low significance, stale moderate stories and non-ev
  assert.equal(selectIntelWire([confirmed],now)[0].status,"Verified");
  assert.equal(selectIntelWire([{...confirmed,significance:"moderate"}],now).length,1);
  });
+
+ test("existing production cron collects the wire without visitors and exposes real collection health",()=>{
+ const cron=JSON.parse(readFileSync(new URL("../vercel.json",import.meta.url),"utf8"));
+ const job=readFileSync(new URL("../app/api/news-refresh/route.ts",import.meta.url),"utf8");
+ const api=readFileSync(new URL("../app/api/intel-wire/route.ts",import.meta.url),"utf8");
+ const collector=readFileSync(new URL("../lib/wire-source-service.ts",import.meta.url),"utf8");
+ const component=readFileSync(new URL("../components/IntelWire.tsx",import.meta.url),"utf8");
+ assert.ok(cron.crons.some(i=>i.path==="/api/news-refresh"&&i.schedule==="*/5 * * * *"));
+ assert.match(job,/Promise\.all\(\[newsFeed\(\),breakingPublisherSnapshot\(\)\]\)/);
+ assert.match(collector,/checkedAt:new Date\(\)\.toISOString\(\),responding:batches\.filter/);
+ assert.match(api,/sourceHealth:snapshot\?\.sourceHealth\?\?null/);
+ assert.match(component,/sourceHealth\.responding===0/);
+ });

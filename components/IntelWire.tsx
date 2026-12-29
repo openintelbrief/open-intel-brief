@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from "react";
 import {ChevronLeft,ChevronRight,Pause,Play,X} from "lucide-react";
 import type {WireItem} from "@/lib/intel-wire";
+import type {WireSourceHealth} from "@/lib/wire-source-service";
 import {usePublishWireItems} from "@/components/WireMapSync";
 import {reportTime} from "@/lib/report-time";
 import ReportTimestamp from "@/components/ReportTimestamp";
@@ -14,6 +15,9 @@ function badgeClass(item:WireItem){return item.status==="Verification Pending"?s
 export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
  const [items,setItems]=useState(()=>newestFirst(initialItems)),[activeId,setActiveId]=useState<string|null>(null),[clock,setClock]=useState(0);
  const [paused,setPaused]=useState(false),[hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[expanded,setExpanded]=useState(false),[failed,setFailed]=useState(false);
+ const [sourceHealth,setSourceHealth]=useState<WireSourceHealth|null>(null);
+ const staleSources=!!sourceHealth&&(sourceHealth.responding===0||!!clock&&clock-Date.parse(sourceHealth.checkedAt)>7*60000);
+ const limited=!!sourceHealth&&sourceHealth.responding<sourceHealth.total;
  const [movement,setMovement]=useState<-1|0|1>(0),[pressed,setPressed]=useState(false),[dragX,setDragX]=useState(0),[returning,setReturning]=useState(false);
  const gesture=useRef<{id:number;x:number;y:number;dragged:boolean}|null>(null),suppressClick=useRef(false),interaction=useRef(false),latestId=useRef(initialItems[0]?.id);
  const index=Math.max(0,items.findIndex(i=>i.id===activeId)),item=items[index];
@@ -37,9 +41,11 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
    try{
     const response=await fetch("/api/intel-wire",{cache:"no-store",signal:c.signal});
     if(!response.ok)throw Error("Refresh failed");
-    const data=await response.json() as {items:WireItem[]};
+    const data=await response.json() as {items:WireItem[];sourceHealth?:WireSourceHealth|null};
     if(!Array.isArray(data.items))throw Error("Invalid response");
     if(running&&!c.signal.aborted){
+     setSourceHealth(data.sourceHealth??null);
+     if(!data.sourceHealth||data.sourceHealth.responding===0){setFailed(true);return;}
      const sorted=newestFirst(data.items),first=sorted[0]?.id;
      if(first!==latestId.current&&!interaction.current){setActiveId(first??null);setExpanded(false);}
      latestId.current=first;
@@ -112,14 +118,14 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
  }
  return <section className={styles.wire} aria-label="OIB intelligence wire" onPointerEnter={e=>{if(e.pointerType==="mouse")setHovered(true);}} onPointerLeave={e=>{if(e.pointerType==="mouse")setHovered(false);}} onFocusCapture={e=>setFocused(e.target.matches(":focus-visible"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
   <div className={styles.bar}>
-   <div className={styles.brand}><span className={`${styles.live} ${failed?styles.stale:""}`} title={failed?"Last refresh failed; retained reports shown":"Live feed · times refer to reports, not incidents unless labelled"}><span aria-hidden="true" className={styles.dot}/>{failed?"STALE":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
+   <div className={styles.brand}><span className={`${styles.live} ${failed||staleSources||limited?styles.stale:""}`} title={failed||staleSources?"Source collection unavailable or stale; retained reports may be shown":limited?"Some publisher sources unavailable":"Live publisher feed · report times are original publication times"}><span aria-hidden="true" className={styles.dot}/>{failed||staleSources?"STALE":!sourceHealth?"CHECKING":limited?"LIMITED":"LIVE"}</span><span>OIB INTEL WIRE</span></div>
    {item?<div className={`${styles.viewport} ${pressed?styles.grabbing:""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={e=>finishPointer(e)} onPointerCancel={e=>finishPointer(e,true)} onLostPointerCapture={e=>finishPointer(e,true)} onPointerLeave={e=>{if(gesture.current&&!gesture.current.dragged)finishPointer(e,true);}} onClickCapture={e=>{if(suppressClick.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>
     <div className={`${styles.track} ${movement||returning?styles.sliding:""}`} style={{transform:`translate3d(calc(${-100-movement*100}% + ${dragX}px),0,0)`}}>
      {renderSlide(items[(index-1+items.length)%items.length],"previous")}
      {renderSlide(item,"current")}
      {renderSlide(items[(index+1)%items.length],"next")}
     </div>
-   </div>:<span className={styles.empty}>No recent reviewed reports available.</span>}
+   </div>:<span className={styles.empty}>No recent qualifying reports available.</span>}
    <div className={styles.controls} role="group" aria-label="Intelligence wire controls">
     <span className={styles.counter}>{failed?"Refresh failed":items.length?index+1+"/"+items.length:"—"}</span>
     <button type="button" aria-label="Previous report" onClick={()=>step(-1)} disabled={items.length<2||pointerBusy}><ChevronLeft size={15}/></button>
@@ -127,6 +133,7 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
     <button type="button" aria-label="Next report" onClick={()=>step(1)} disabled={items.length<2||pointerBusy}><ChevronRight size={15}/></button>
    </div>
   </div>
+  <div className={styles.sourceHealth} aria-label="Live Wire source collection status">{sourceHealth?<>Sources {sourceHealth.responding}/{sourceHealth.total} responding · Checked <time dateTime={sourceHealth.checkedAt} title={sourceHealth.checkedAt}>{sourceHealth.checkedAt.slice(11,16)} UTC</time></>:failed?"Publisher source check unavailable":"Checking publisher sources…"} · Background 5 min / on-page 1 min</div>
   {expanded&&item&&<div id="intel-wire-details" className={styles.detail}>
    <div className={styles.detailHead}><strong>{item.title}</strong><button type="button" aria-label="Close intelligence brief" onClick={()=>setExpanded(false)}><X size={16}/></button></div>
    <div className={styles.detailMeta}><span className={`${styles.badge} ${badgeClass(item)}`}>{item.status}</span><AssessmentComplete item={item}/><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/>{item.incidentDate&&<ReportTimestamp date={item.incidentDate} kind="incident"/>}</div>

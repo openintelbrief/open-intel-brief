@@ -142,3 +142,10 @@ test("fresh strategic diplomatic and civilian developments retain specific conte
   assert.doesNotMatch(lead.title,/\b(?:strikes?|warships?|airstrikes?)\b/i);
  }
 });
+
+ test("time-sensitive emergency diplomacy and extreme public fire warnings enter the unverified wire",()=>{
+ const rows=[{...row,id:"un-meeting",title:"UN Security Council to hold emergency meeting on Cuba",url:"https://example.test/news/un-cuba"},{...row,id:"fire-warning",title:"Catastrophic fire danger in Victoria and South Australia",url:"https://example.test/news/fire-warning"}];
+ assert.equal(publisherWireItems(rows,now).length,2);
+ assert.ok(publisherWireItems(rows,now).every(i=>i.status==="Verification Pending"));
+ assert.equal(strategicHeadline(rows[0].title)?.title,"Emergency UN meeting scheduled · Cuba");
+ });
