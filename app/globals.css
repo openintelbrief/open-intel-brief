@@ -425,3 +425,23 @@ html{scroll-padding-top:80px}
  .home-overview .world-panel .panel-head h2{font-size:16px;}
  .home-overview .home-secondary>summary{padding:12px 11px;font-size:14px;}
 }
+
+/* Shared compact page header: keep the title beside the OIB mark at every breakpoint. */
+.topbar.home-topbar{height:auto;min-height:66px;padding-block:5px}
+.topbar.home-topbar .home-breadcrumb{white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;line-height:1.25}
+.header-titled>.hero-row h1,.header-titled>.policy-page>h1{
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+}
+.header-titled>.hero-row:not(.country-hero){margin-top:8px;margin-bottom:14px;align-items:center}
+.header-titled>.hero-row .subtitle{margin-top:0}
+.header-titled>.hero-row.country-hero .subtitle{margin-top:0}
+@media(max-width:680px){
+ .topbar.home-topbar{min-height:57px;padding-block:4px}
+ .topbar.home-topbar .home-breadcrumb{font-size:13px;letter-spacing:.025em;line-height:1.2}
+ .topbar.home-topbar .home-breadcrumb.page-title-long{font-size:11px;letter-spacing:0}
+ .header-titled>.hero-row:not(.country-hero){align-items:flex-start;gap:8px;margin-top:5px;margin-bottom:12px}
+}
+@media(max-width:360px){
+ .topbar.home-topbar .home-breadcrumb{font-size:11px}
+ .topbar.home-topbar .home-breadcrumb.page-title-long{font-size:10px}
+}
