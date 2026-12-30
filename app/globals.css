@@ -377,3 +377,51 @@ html{scroll-padding-top:80px}
 
 .home-overview .global-developments-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
 .home-overview .global-developments-label>a{font-size:10px;letter-spacing:0;text-decoration:none;}
+
+/* OIB dashboard: crisp, complete outlines and a more legible reading hierarchy. */
+.home-overview .situation-summary[aria-label="Global situation summary"]{
+ border:1px solid #52634a;border-radius:4px;background:#151f17;padding:12px 15px;margin:0 0 12px;
+}
+.home-overview .global-developments-label{
+ color:#d7dfc0;font:500 12px/1.4 "DM Mono","Courier New",monospace;letter-spacing:.035em;
+ padding:0 0 8px;border-bottom:1px solid #354638;
+}
+.home-overview .global-development{
+ margin:0;border-top:1px solid #354638;
+}
+.home-overview .global-development:first-of-type{border-top:0;}
+.home-overview .global-development summary{padding:9px 0;gap:12px;}
+.home-overview .global-development-head{gap:5px;}
+.home-overview .global-development-head strong{
+ font:600 15px/1.4 "DM Sans",Arial,sans-serif;letter-spacing:0;color:#e5e8d1;
+}
+.home-overview .global-development-head small{
+ font:400 12px/1.35 "DM Sans",Arial,sans-serif;color:#b1bda6;
+}
+.home-overview .world-panel{
+ background:#151f17;border:1px solid #52634a;border-radius:4px;padding:13px 15px;
+}
+.home-overview .world-panel .panel-head{border-bottom:1px solid #354638;padding-bottom:8px;}
+.home-overview .world-panel .panel-head h2{
+ font:600 17px/1.35 "DM Sans",Arial,sans-serif;letter-spacing:0;color:#e5e8d1;
+}
+.home-overview .world-panel .heat-legend{font:400 11px/1.4 "DM Sans",Arial,sans-serif;color:#c3cdb5;}
+.home-overview .world-panel .map-canvas{border-color:#354638;border-radius:3px;}
+.home-overview .home-secondary{
+ background:#131e16;border:1px solid #465840;border-radius:4px;
+}
+.home-overview .home-secondary>summary{
+ font:600 15px/1.35 "DM Sans",Arial,sans-serif;letter-spacing:0;color:#e1e6ce;
+ padding:12px 14px;
+}
+.home-overview .home-secondary:hover{border-color:#6c805c;}
+.home-overview .home-secondary>summary:hover{background:#1b291e;}
+.home-overview .home-secondary[open]>summary{border-bottom:1px solid #354638;}
+@media(max-width:640px){
+ .home-overview .situation-summary[aria-label="Global situation summary"],.home-overview .world-panel{padding:10px 11px;}
+ .home-overview .global-developments-label{font-size:11px;}
+ .home-overview .global-development-head strong{font-size:15px;line-height:1.4;}
+ .home-overview .global-development-head small{font-size:11px;}
+ .home-overview .world-panel .panel-head h2{font-size:16px;}
+ .home-overview .home-secondary>summary{padding:12px 11px;font-size:14px;}
+}
