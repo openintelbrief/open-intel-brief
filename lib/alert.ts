@@ -17,9 +17,11 @@ type Domain=typeof alertDomains[number]["id"];
 type Level=typeof alertLevels[number]["level"];
 type StrategicSignal={eventId:string;publisher:string;directlyExposedCountries:string[]};
 export type AlertEvidence={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string;date:string;title:string;source:string;url:string;countries:string[];reviewed:boolean;systemicApproved?:boolean;nationalOverride?:4|5;nationalOnly?:boolean;baseline?:boolean;observationPeriod?:string;sourceType?:SourceType;strategicEscalation?:StrategicSignal};
-type Rating={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string;strategicEscalation?:StrategicSignal};
+type Rating={id:string;domain:Domain;level:Level;countryLevel?:Level;reason:string;nationalOnly?:boolean;strategicEscalation?:StrategicSignal};
 // Explicit editorial assessments of existing reviewed OIB evidence. No headline-keyword scores.
 const ratings:Rating[]=[
+ {id:"il-protests-20261227",domain:"civil",level:3,countryLevel:3,nationalOnly:true,reason:"Existing reviewed OIB reporting attributes repeated large protests and transport disruption to multiple publishers. This supports elevated civil instability concern, not a nationwide systemic breakdown."},
+ {id:"lb-ceasefire-escalation-20261227",domain:"geopolitics",level:3,countryLevel:3,nationalOnly:true,reason:"Existing reviewed reporting identifies renewed cross-border strikes and attributed diplomatic condemnation. This supports elevated regional security concern for the two exposed countries, without establishing nationwide systemic disruption."},
  {id:"sd-et-tensions-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed reporting describes regional spillover concerns and disputed allegations, not established Ethiopia–Sudan interstate war."},
  {id:"yemen-saudi-20261226",domain:"geopolitics",level:3,countryLevel:3,reason:"Reviewed reporting describes renewed hostilities and humanitarian pressure with regional consequences."},
  {id:"us-cu-strike-announcement-20261228",domain:"geopolitics",level:3,countryLevel:3,reason:"US and Cuban official statements confirm a material escalation from threatened to announced use of force and diplomatic condemnation. Independent damage assessment, sustained hostilities and nationwide civilian impacts remain unestablished.",strategicEscalation:{eventId:"us-cuba-pressure",publisher:"Reuters",directlyExposedCountries:["CU"]}},
