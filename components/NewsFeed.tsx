@@ -7,7 +7,7 @@ import {RefreshCw,Pause,Play} from "lucide-react";
 import OIBGlobe from "@/components/OIBGlobe";
 import {byCode} from "@/lib/countries";
 import {headlineMarkers} from "@/lib/location-markers";
-import {newsMatchesScope,newsTitles,type NewsScope} from "@/lib/news-relevance";
+import {isRoutineNonIntelNews,newsMatchesScope,newsTitles,type NewsScope} from "@/lib/news-relevance";
 import {sourceTypeForUrl,sourceTypeLabels,mediaPublishers} from "@/lib/source-types";
 import type {NewsItem} from "@/lib/feed-parsers";
 type Payload={items:NewsItem[];checkedAt:string;sources:{id:string;ok:boolean}[];refreshSeconds:number;fallback?:boolean;media?:{ok:boolean;articles:number;publishers?:number;direct?:{ok:number;total:number;articles:number}};official?:{ok:number;total:number;articles:number}};
@@ -21,6 +21,7 @@ export default function NewsFeed({scope="world",compact=false,country,initialDat
  },[paused,reload]);
  const countryName=country?byCode(country)?.name:undefined;
  const scoped=(data?.items??[]).filter(i=>{
+  if(isRoutineNonIntelNews(i))return false;
   if(countryName&&!(i.countries?.includes(country!)||headlineMarkers(i.title).some(m=>m.kind==="country"&&m.label===countryName)))return false;
   return scope==="world"?(filter==="All"||i.region===filter||(filter==="Americas"&&(i.region==="North America"||i.region==="South America"))||i.category===filter):scope==="security"?newsMatchesScope(i,filter==="Geopolitics"?"geopolitical":filter==="Military"?"military":"security"):newsMatchesScope(i,scope);
  });
