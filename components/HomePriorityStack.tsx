@@ -3,9 +3,12 @@ import {useState,type ReactNode} from "react";
 import NationalWarningBanner from "@/components/NationalWarningBanner";
 export default function HomePriorityStack({children,main}:{children:ReactNode;main?:ReactNode}){
  const [critical,setCritical]=useState(false);
- const wire=<div key="wire" className="home-wire-slot">{children}</div>;
- const warnings=<NationalWarningBanner key="global-warnings" onPriorityChange={setCritical}/>;
- // Reorder the actual DOM, not just visual CSS order, for keyboard and screen-reader consistency.
- const primary=<div className="home-primary-content" key="primary">{main}</div>;
- return <div className="home-priority-stack">{critical?[warnings,wire,primary]:[wire,primary,warnings]}</div>;
+ return <div className="home-priority-stack">
+  <div className="home-wire-slot">{children}</div>
+  <div className="home-primary-content">{main}</div>
+  <details className="home-secondary home-warning-section">
+   <summary><span>Public emergency warnings</span>{critical&&<span className="home-warning-active" role="status">Extreme warning active</span>}<span className="home-secondary-chevron" aria-hidden="true"/></summary>
+   <div className="home-secondary-body"><NationalWarningBanner onPriorityChange={setCritical}/></div>
+  </details>
+ </div>;
 }
