@@ -99,3 +99,10 @@ test("abbreviations never truncate publisher headlines or reviewed first sentenc
   assert.equal(selectIntelWire([{...base,title:title+". Further context follows."}],now)[0].headline,title+".");
  }
 });
+
+test("distinct numbered notices share an assessment topic but only same-notice revisions collapse",()=>{
+ const notice={...base,source:"UKMTO warning 101-26",id:"notice-101",url:"https://example.test/notices/101",developmentKey:"shared-assessment"};
+ const newer={...notice,id:"notice-101-revision",source:"Publisher; UKMTO warning 101-26",url:"https://example.test/notices/101/revision",date:"2026-12-27T19:00:00Z"};
+ const separate={...notice,id:"notice-102",source:"UKMTO warning 102-26",url:"https://example.test/notices/102"};
+ assert.deepEqual(selectIntelWire([notice,newer,separate],now).map(i=>i.id),["notice-101-revision","notice-102"]);
+});

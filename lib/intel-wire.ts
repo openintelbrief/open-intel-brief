@@ -47,7 +47,10 @@ export function selectIntelWire(items:BriefItem[],now:number,incidentIds:Readonl
  const seen=new Set<string>();const out:WireItem[]=[];
  const fresh=items.filter(i=>reviewedWireEligible(i,now,incidentIds)&&!isRoutineNonIntelNews(i)&&/^https?:\/\//i.test(i.url)&&i.title.trim()&&!isGenericWireHeadline(i.title)&&i.summary.trim()&&!/^(?:withdrawn|discredited|retracted)\b/i.test(i.title.trim())).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
  for(const i of fresh){
-  const key=i.developmentKey??i.id;if(seen.has(key)||seen.has(i.url))continue;
+  // Numbered notices are individual reports even when they share an assessment topic.
+  const notice=i.source.match(/\bUKMTO\s+warning\s+(\d{1,4}-\d{2})\b/i)?.[1];
+  const key=notice?"authority:ukmto:warning:"+notice:(i.developmentKey??i.id);
+  if(seen.has(key)||seen.has(i.url))continue;
   const title=i.title.replace(/^\[?Verification Pending\]?\s*[:—–-]?\s*/i,"").trim();
   const headline=firstSentence(incidentIds.has(i.id)?title+" — "+i.summary:title);
   if(!headline)continue;
