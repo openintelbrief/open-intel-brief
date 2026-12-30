@@ -69,7 +69,7 @@ export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
 export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):WireItem[]{
  const incidents=fromReports(reviewedIncidents);
  const curated=selectIntelWire([...editorialBriefs,...incidents],now,new Set(incidents.map(i=>i.id)));
- const key=(s:string)=>s.toLowerCase().replace(/^verification pending\s*[:—–-]?\s*/i,"").replace(/[^\p{L}\p{N}]/gu,"");
+ const key=(s:string)=>s.toLowerCase().replace(/^verification pending\s*[:—–-]?\s*/i,"").replace(/^(?:\((?:urgent|breaking|lead(?:\s*\d+)?|update(?:\s*\d+)?)\)|\[(?:urgent|breaking|lead(?:\s*\d+)?|update(?:\s*\d+)?)\])\s*/i,"").replace(/[^\p{L}\p{N}]/gu,"");
  // Prefer reviewed entries for the identical URL/headline even if an automatic feed later republishes it.
  const seenUrls=new Set(curated.map(i=>publisherArticleKey(i.url))),seenTitles=new Set(curated.map(i=>key(i.title)));
  // Group only a few unambiguous recurring same-event headline variants; keep unrelated events separate.
