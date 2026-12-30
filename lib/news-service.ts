@@ -28,7 +28,7 @@ const collectPublisherNews=unstable_cache(async()=>{
  const live=dedupeNews([...dedupeNews(officialResults.flatMap(r=>r.items)).slice(0,250),...directItems.slice(0,600),...indexItems.slice(0,400)]);
  const archiveCandidates=[...officialResults.flatMap(r=>r.items),...directResults.flatMap(r=>r.items),...docs.flatMap(r=>r.items),...bulk.items].filter(i=>!isRoutineNonIntelNews(i));
  return {archiveCandidates,items:live,checkedAt:new Date().toISOString(),sources:results.map(({id,ok})=>({id,ok})),refreshSeconds:300,fallback:live.length===0,media:{ok:mediaResult.ok||directResults.some(s=>s.ok),articles:dedupeNews([...directItems,...indexItems]).length,publishers:new Set([...directItems,...indexItems].map(i=>i.source)).size,direct:{ok:directResults.filter(s=>s.ok).length,total:directResults.length,articles:directItems.length},indexSources:{doc:docs.some(d=>d.ok),bulk:bulk.ok}},official:{ok:officialResults.filter(s=>s.ok).length,total:officialResults.length,articles:officialResults.reduce((n,s)=>n+s.items.length,0)}};
-},["oib-public-news-v17-publishers"],{revalidate:300});
+},["oib-public-news-v18-editorial-filter"],{revalidate:300});
 
 export async function collectNews(){
  const publisher=await collectPublisherNews();
