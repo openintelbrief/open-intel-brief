@@ -10,7 +10,7 @@ export function plain(s:string):string{
   return ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",ndash:"–",mdash:"—",rsquo:"’",lsquo:"‘",rdquo:"”",ldquo:"“"} as Record<string,string>)[e.toLowerCase()]??"";
  }).replace(/\s+/g," ").trim();
 }
-export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[];sourceType?:SourceType};
+export type FeedSource={id:string;name:string;url:string;region:string;kind:string;hosts:string[];sourceType?:SourceType;rss1PublicationDate?:boolean};
 export type NewsItem={id:string;title:string;url:string;published:string;source:string;region:string;category:string;sourceType?:SourceType;dateType?:"published"|"indexed"|"reviewed";countries?:string[];scopeTags?:Exclude<NewsScope,"world">[];strategic?:boolean;wireEligible?:boolean;maritimePolicy?:boolean;maritimeSecurity?:boolean};
 export const feedSources:FeedSource[]=[
  {id:"un",name:"UN News",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml",region:"Global",kind:"World",hosts:["news.un.org"]},
@@ -89,7 +89,8 @@ export function category(title:string,kind:string){return primaryCategory(title,
 // Headlines only. Omit violent incident details and operational/tactical material.
 export function suitableHeadline(title:string){return title.length>5&&title.length<=240&&!/\b(kill(?:s|ed|ing)?|dead|die|died|dying|deaths?|fatalit\w*|casualt\w*|injur\w*|wounded|gun\w*|shoot\w*|massacre|bomb\w*|missiles?|drones?|attack\w*|assault\w*|ambush\w*|weapon\w*|ammunition|explos\w*|troop movements?|coordinates?|targeting|airstrikes?|shelling|frontline advances?|warships?|aircraft carriers?|submarines?|destroyers?|frigates?|USS|HMS|INS|HMAS)\b/i.test(title.replace(/\b(?:cyber[- ]?attack\w*|ransomware attack\w*|card[- ]skimming attack\w*)\b/gi,"cyberincident"));}
 export function parseNews(xml:string,source:FeedSource,now=Date.now(),wireOnly=false):NewsItem[]{
- if(!/<(?:rss|feed)(?:\s|>)/i.test(xml))throw Error("Not a recognised feed");
+ const rdf=/<rdf:RDF(?:\s|>)/i.test(xml);
+ if(!rdf&&!/<(?:rss|feed)(?:\s|>)/i.test(xml))throw Error("Not a recognised feed");
  const nodes=[...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].slice(0,100);
  return nodes.flatMap(([,kind,raw])=>{
   const rawTitle=tag(raw,"title");const signal=source.sourceType==="media"?strategicHeadline(rawTitle):null;if(source.sourceType==="media"?!signal:!suitableHeadline(rawTitle))return [];
@@ -100,7 +101,8 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now(),wireOnly=f
    url=plain(l?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]??"");
   }
   url=safeUrl(url,source);
-  const publication=tag(raw,"pubDate")||tag(raw,"published");
+  // RSS 1.0 source-specific publication metadata: never treat Atom updated as publication.
+  const publication=tag(raw,"pubDate")||tag(raw,"published")||(rdf&&source.rss1PublicationDate?tag(raw,"dc:date"):"");
   // Atom's updated stamp alone is not proof that an article was just published.
   if(wireOnly&&!publication)return [];
   const stamp=Date.parse(publication||tag(raw,"updated"));

@@ -1,7 +1,8 @@
 import {unstable_cache} from "next/cache";
 import {feedSources,mediaFeedSources,parseNews,type NewsItem} from "./feed-parsers";
+import {additionalWireSources} from "./wire-extra-sources";
 import {originalPublisherPublications} from "./intel-wire";
-const rapidSources=[...mediaFeedSources.filter(s=>s.id!=="globalvoices"),...feedSources];
+const rapidSources=[...mediaFeedSources.filter(s=>s.id!=="globalvoices"),...feedSources,...additionalWireSources];
 export type WireSourceHealth={checkedAt:string;responding:number;total:number};
 export type WirePublisherSnapshot={items:NewsItem[];sourceHealth:WireSourceHealth};
 // Cache the completed upstream collection (including actual collection time and source coverage).
@@ -15,5 +16,5 @@ export const breakingPublisherSnapshot=unstable_cache(async():Promise<WirePublis
   }catch{return {ok:false,items:[] as NewsItem[]};}
  }));
  return {items:originalPublisherPublications(batches.flatMap(b=>b.items)),sourceHealth:{checkedAt:new Date().toISOString(),responding:batches.filter(b=>b.ok).length,total:batches.length}};
-},["oib-breaking-publisher-wire-v7"],{revalidate:60});
+},["oib-breaking-publisher-wire-v8"],{revalidate:60});
 export async function breakingPublisherFeed(){return (await breakingPublisherSnapshot()).items;}
