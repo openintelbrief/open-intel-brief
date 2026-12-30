@@ -26,7 +26,7 @@ function HomeSection({title,children}:{title:string;children:ReactNode}){
  return <details className="home-secondary"><summary><span>{title}</span><span className="home-secondary-chevron" aria-hidden="true"/></summary><div className="home-secondary-body">{children}</div></details>;
 }
 export default async function Home(){const [d,leads]=await Promise.all([briefingData(),breakingPublisherFeed().catch(()=>[])]);const wire=publishedIntelWire(Date.parse(d.asOf),leads);return <div className="home-overview"><h1 className="sr-only">Global overview</h1>
-<WireMapProvider initialItems={wire}><HomePriorityStack main={<><GlobalDevelopments items={globalDevelopments(d.items,Date.parse(d.asOf))}/><div className="home-world-map"><WorldMap items={d.items} asOf={d.asOf}/></div><WatchRiskOverview now={Date.parse(d.asOf)}/></>}><IntelWire initialItems={wire}/></HomePriorityStack></WireMapProvider>
+<WireMapProvider initialItems={wire}><HomePriorityStack main={<><GlobalDevelopments items={globalDevelopments(d.items,Date.parse(d.asOf))}/><div className="home-world-map"><WorldMap items={d.items} asOf={d.asOf}/></div><WatchRiskOverview now={Date.parse(d.asOf)} compact/></>}><IntelWire initialItems={wire}/></HomePriorityStack></WireMapProvider>
 <div className="home-secondary-stack">
 <HomeSection title="Today's intelligence brief"><Briefing items={d.items} asOf={d.asOf} available={d.available}/></HomeSection>
 <HomeSection title="Global newswire & archive"><NewsFeed compact initialData={d.news}/><details className="disclosure-note"><summary>Latest updates</summary><LatestUpdates items={d.items}/></details><Link className="text-link archive-entry-link" href="/archive">Search intelligence archive <OIBGlobe/></Link></HomeSection>
