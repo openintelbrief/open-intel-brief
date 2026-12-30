@@ -106,9 +106,10 @@ export function parseNews(xml:string,source:FeedSource,now=Date.now(),wireOnly=f
   // Atom's updated stamp alone is not proof that an article was just published.
   if(wireOnly&&!publication)return [];
   const stamp=Date.parse(publication||tag(raw,"updated"));
-  if(!url||isRoutineNonIntelNews({title:rawTitle,url,category:tag(raw,"category")||source.kind})||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
+  if(!url||isRoutineNonIntelNews({title:rawTitle,url,category:source.kind})||!Number.isFinite(stamp)||stamp>now||stamp<now-45*86400000)return [];
   // Use all original RSS/Atom section labels, including those following a generic first category.
-  const sections=wireOnly?[...raw.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)].flatMap(m=>[plain(m[2]??""),plain(m[1].match(/\blabel\s*=\s*["']([^"']+)["']/i)?.[1]??""),plain(m[1].match(/\bterm\s*=\s*["']([^"']+)["']/i)?.[1]??"")]):[];
+  const sections=[...raw.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)].flatMap(m=>[plain(m[2]??""),plain(m[1].match(/\blabel\s*=\s*["']([^"']+)["']/i)?.[1]??""),plain(m[1].match(/\bterm\s*=\s*["']([^"']+)["']/i)?.[1]??"")]);
+  if(sections.some(category=>isRoutineNonIntelNews({title:rawTitle,url,category:category.replace(/[-_]/g," ")})))return [];
   if(wireOnly&&!isRawWireLead({title:rawTitle,url,sections,category:signal?.category??source.kind}))return [];
   const codes=signal?.countries??headlineCountryCodes(title);
   if(source.sourceType==="media"&&!signal?.scopeTags.length&&!codes.length)return [];
