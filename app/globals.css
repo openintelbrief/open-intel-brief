@@ -320,3 +320,43 @@ html{scroll-padding-top:80px}
 .oib-assessment{border:1px solid #8daa69;border-left:3px solid #adca87;background:#1b2c20;padding:10px 12px;margin:10px 0;min-width:0;overflow-wrap:anywhere}
 .oib-assessment-heading{display:block;font:600 11px/1.4 "DM Mono",monospace;letter-spacing:.04em;color:#d5edb8;margin-bottom:5px}
 .oib-assessment p,.brief-card .oib-assessment p,.situation-summary .oib-assessment p{margin:0;color:#e3edda;line-height:1.6}
+
+/* Homepage information hierarchy: key intelligence remains open, secondary tools stay accessible. */
+.home-overview,.home-primary-content,.home-secondary-stack{min-width:0}
+.home-overview .situation-summary{margin-bottom:12px;padding:10px 13px}
+.home-overview .situation-summary-label{font-size:11px;letter-spacing:.08em}
+.home-overview .global-development{margin-top:3px}
+.home-overview .global-development summary{padding:7px 0;gap:8px}
+.home-overview .global-development-head{gap:3px}
+.home-overview .global-development-head strong{font-size:14px;line-height:1.32}
+.home-overview .global-development-head small{font-size:11px;line-height:1.35}
+.home-overview .global-development-body p{font-size:14px;line-height:1.6}
+.home-overview .global-development-body .source-note{font-size:12px;color:#aebca6}
+.home-overview .world-panel{padding:14px 16px}
+.home-overview .world-panel .panel-head{margin-bottom:7px}
+.home-overview .map-basis-note{font-size:11px;color:#b1bdaa;margin:0 0 7px;line-height:1.45}
+.home-overview .home-world-map{margin-bottom:12px}
+.home-overview .home-primary-content>.watch-risk-panel{margin-bottom:12px}
+.home-secondary-stack{display:grid;gap:8px;margin:0 0 18px}
+.home-secondary{min-width:0;border:1px solid #3d503d;background:#151e16;border-radius:3px}
+.home-secondary>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none;padding:13px 15px;color:#d7dfc2;font:600 14px/1.4 "DM Mono",monospace}
+.home-secondary>summary::-webkit-details-marker{display:none}
+.home-secondary>summary:hover{background:#1c291e}
+.home-secondary>summary:focus-visible{outline:2px solid #d2c594;outline-offset:2px}
+.home-secondary-chevron{display:block;width:8px;height:8px;transform:rotate(45deg);border-bottom:1.5px solid #a8b994;border-right:1.5px solid #a8b994;flex:none;margin-right:3px;margin-top:-4px}
+.home-secondary[open]>summary{border-bottom:1px solid #3d503d}
+.home-secondary[open]>summary .home-secondary-chevron{transform:rotate(225deg);margin-top:4px}
+.home-secondary-body{padding:10px;min-width:0}
+.home-secondary-body>.panel{margin-top:0;margin-bottom:8px}
+.home-secondary-body>.panel:last-child,.home-secondary-body>.dashboard-grid:last-child{margin-bottom:0}
+.home-secondary-body>.overview-bottom{margin-top:0}
+.home-secondary-body .brief-card p,.home-secondary-body .news-row strong{line-height:1.55}
+@media(max-width:640px){
+ .home-overview .world-panel{padding:10px 9px}
+ .home-overview .situation-summary{padding:9px 10px}
+ .home-overview .global-development-head strong{font-size:14px;line-height:1.4}
+ .home-overview .global-development-head small{font-size:11px}
+ .home-overview .map-basis-note{font-size:10px}
+ .home-secondary>summary{padding:13px 11px;min-height:44px;font-size:13px}
+ .home-secondary-body{padding:7px}
+}
