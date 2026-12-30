@@ -133,7 +133,7 @@ export default function IntelWire({initialItems}:{initialItems:WireItem[]}){
     <button type="button" aria-label="Next report" onClick={()=>step(1)} disabled={items.length<2||pointerBusy}><ChevronRight size={15}/></button>
    </div>
   </div>
-  <div className={styles.sourceHealth} aria-label="Live Wire source collection status">{sourceHealth?<>Sources {sourceHealth.responding}/{sourceHealth.total} responding · Checked <time dateTime={sourceHealth.checkedAt} title={sourceHealth.checkedAt}>{sourceHealth.checkedAt.slice(11,16)} UTC</time></>:failed?"Publisher source check unavailable":"Checking publisher sources…"} · Background 5 min / on-page 1 min</div>
+  <details className={styles.sourceHealth} aria-label="Live Wire source collection status"><summary>{sourceHealth?"Sources "+sourceHealth.responding+"/"+sourceHealth.total:failed?"Source check unavailable":"Checking sources"}</summary><div>{sourceHealth?<>Checked <time dateTime={sourceHealth.checkedAt} title={sourceHealth.checkedAt}>{sourceHealth.checkedAt.slice(11,16)} UTC</time> · </>:null}Background 5 min / on-page 1 min{failed||staleSources?" · Retained reports may be stale":""}</div></details>
   {expanded&&item&&<div id="intel-wire-details" className={styles.detail}>
    <div className={styles.detailHead}><strong>{item.title}</strong><button type="button" aria-label="Close intelligence brief" onClick={()=>setExpanded(false)}><X size={16}/></button></div>
    <div className={styles.detailMeta}><span className={`${styles.badge} ${badgeClass(item)}`}>{item.status}</span><AssessmentComplete item={item}/><ReportTimestamp date={item.date} kind={item.dateType??"reported"}/>{item.incidentDate&&<ReportTimestamp date={item.incidentDate} kind="incident"/>}</div>
