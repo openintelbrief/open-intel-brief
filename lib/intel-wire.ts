@@ -9,7 +9,14 @@ export const MAX_WIRE_ITEMS=50;
 // Fallback window only: newest fifty distinct actual publication dates win.
 const RAW_WIRE_WINDOW=7*86400000;
 const pending=/\bverification pending\b/i;
-const firstSentence=(s:string)=>Array.from(new Intl.Segmenter("en-AU",{granularity:"sentence"}).segment(s.trim()))[0]?.segment.trim()??"";
+// Preserve periods inside common initialisms, honorifics and regional abbreviations
+// when shortening a reviewed headline. The original string is sliced unchanged.
+const firstSentence=(s:string)=>{
+ const title=s.trim();
+ const masked=title.replace(/\b(?:[A-Za-z]\.){2,}|\b(?:N|S|E|W)\.(?=\s+[A-Z])|\b(?:Mr|Mrs|Ms|Dr|Prof|Gen|Lt|Col|Sen|Rep|St)\.(?=\s+[A-Z])/g,m=>m.replace(/\./g,"\uE000"));
+ const first=new Intl.Segmenter("en-AU",{granularity:"sentence"}).segment(masked)[Symbol.iterator]().next().value;
+ return first?title.slice(0,first.segment.length).trim():"";
+};
 export function wireStatus(i:Pick<BriefItem,"title"|"confidence"|"evidenceConfidence">):WireStatus{
  const status=i.title+" "+i.confidence;
  if(pending.test(status)||/\bunverified claim\b|\bunder investigation\b|\bnot independently (?:verified|corroborated)\b/i.test(status)||!i.evidenceConfidence||i.evidenceConfidence==="low")return "Verification Pending";
@@ -63,7 +70,7 @@ export function originalPublisherPublications(items:NewsItem[]):NewsItem[]{
 }
 export function publisherWireItems(items:NewsItem[],now:number):WireItem[]{
  return originalPublisherPublications(items.filter(i=>i.dateType==="published")).filter(i=>(i.sourceType==="media"||i.sourceType==="official")&&/^https:\/\//i.test(i.url)&&i.title.trim()&&!isGenericWireHeadline(i.title)&&!isRoutineNonIntelNews(i)&&!isWireNonEvent(i)&&Date.parse(i.published)<=now&&Date.parse(i.published)>=now-RAW_WIRE_WINDOW&&(i.wireEligible===true||i.wireEligible===undefined&&isRawWireLead(i))).map(i=>({
-  id:"publisher:"+i.id,headline:firstSentence(i.title),title:i.title,summary:"Publisher reports: "+firstSentence(i.title).replace(/[.!?]$/,"")+". Independent review is pending.",why:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Legislative opposition may shape political support for further military action; it does not establish a new incident.":"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Public legislative deliberations and official responses.":"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published",countries:i.countries?.length?i.countries:headlineCountryCodes(i.title)
+  id:"publisher:"+i.id,headline:i.title.trim(),title:i.title,summary:"Publisher reports: "+i.title.trim().replace(/[.!?]$/,"")+". Independent review is pending.",why:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Legislative opposition may shape political support for further military action; it does not establish a new incident.":"Early-warning reporting; not an intelligence assessment or alert-level change.",watch:/\b[Ll]awmakers?\b.{0,50}\b(?:condemn|criticise) military action\b/i.test(i.title)?"Public legislative deliberations and official responses.":"Corroboration from independent reporting and relevant official statements.",status:"Verification Pending",conflictRelated:isConflictRelated({title:i.title,summary:"",topic:i.category})||!!i.strategic&&i.category==="Military",confidence:"Verification Pending · directly published source; not yet independently reviewed",source:i.source,url:i.url,date:i.published,dateType:"published",countries:i.countries?.length?i.countries:headlineCountryCodes(i.title)
  }));
 }
 export function publishedIntelWire(now=Date.now(),publisherLeads:NewsItem[]=[]):WireItem[]{

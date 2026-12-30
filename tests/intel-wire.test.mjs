@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {selectIntelWire,wireStatus,publishedIntelWire,isConflictRelated} from "../lib/intel-wire.ts";
+import {selectIntelWire,wireStatus,publishedIntelWire,isConflictRelated,publisherWireItems} from "../lib/intel-wire.ts";
 import {readFileSync} from "node:fs";
 const now=Date.parse("2026-12-28T00:00:00Z");
 const base={id:"a",title:"Diplomatic talks reported. Unrelated sentence.",summary:"Officials reported talks.",why:"Dialogue matters.",watch:"Official statements.",confidence:"Source-reported · ministry",source:"Ministry",url:"https://example.test/a",date:"2026-12-27T00:00:00Z",reviewed:true,significance:"high",evidenceConfidence:"high",countries:[],topic:"Geopolitics"};
@@ -83,3 +83,19 @@ test("reviewed wire excludes low significance, stale moderate stories and non-ev
  assert.equal(selectIntelWire([{...confirmed,reviewed:false},{...confirmed,date:"2026-12-20T23:59:59Z"},{...confirmed,title:"Opinion: Taiwan releases daily report"}],now).length,0);
  assert.ok(publishedIntelWire(Date.parse("2026-12-29T05:05:00Z")).some(i=>i.id==="tw-mnd-daily-summary-20261229"&&i.status==="Verified"));
  });
+
+test("abbreviations never truncate publisher headlines or reviewed first sentences",()=>{
+ const titles=[
+  "(LEAD) N. Korea's Kim says has good feelings toward Trump",
+  "N. Korea's Kim denounces U.S. strikes on Cuba",
+  "(URGENT) N. Korean leader denounces U.S. strikes on Cuba",
+  "UN Condemns U.S. Strikes while Miami cheers"
+ ];
+ for(const [n,title] of titles.entries()){
+  const row={id:"abbr-"+n,title,url:"https://example.test/abbr/"+n,published:"2026-12-27T23:59:00Z",dateType:"published",source:"Publisher",sourceType:"media",region:"Asia-Pacific",category:"Geopolitics",wireEligible:true};
+  const [item]=publisherWireItems([row],now);
+  assert.equal(item.headline,title);
+  assert.ok(item.summary.includes(title));
+  assert.equal(selectIntelWire([{...base,title:title+". Further context follows."}],now)[0].headline,title+".");
+ }
+});
