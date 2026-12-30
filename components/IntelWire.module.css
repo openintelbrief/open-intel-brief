@@ -48,3 +48,12 @@
 .sourceHealth{padding:2px 10px;font-size:10px;}
 .sourceHealth summary{cursor:pointer;width:max-content;max-width:100%;}
 .sourceHealth[open]>div{padding:4px 0;}
+
+/* Consistent card outline and natural reading type, preserving live terminal accents. */
+.wire{border:1px solid #a15d59;border-radius:4px;background:linear-gradient(110deg,rgba(102,39,39,.30),rgba(54,24,27,.23));}
+.bar{min-height:54px;padding:8px 11px;}
+.headline{font-family:"DM Sans",Arial,sans-serif;font-size:14px;font-weight:500;line-height:1.4;color:#eee5d3;}
+.meta{font-size:11px;}
+.sourceHealth{padding:3px 11px;}
+.controls button{border-radius:2px;}
+@media(max-width:680px){.bar{padding:8px 9px;}.headline{font-size:14px;line-height:1.4;}.meta{font-size:10px;}.sourceHealth{padding:3px 9px;}}
