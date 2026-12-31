@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {selectIntelWire,wireStatus,publishedIntelWire,isConflictRelated,publisherWireItems} from "../lib/intel-wire.ts";
+import {presentLiveWire} from "../lib/wire-presentation.ts";
 import {readFileSync} from "node:fs";
 const now=Date.parse("2026-12-28T00:00:00Z");
 const base={id:"a",title:"Diplomatic talks reported. Unrelated sentence.",summary:"Officials reported talks.",why:"Dialogue matters.",watch:"Official statements.",confidence:"Source-reported · ministry",source:"Ministry",url:"https://example.test/a",date:"2026-12-27T00:00:00Z",reviewed:true,significance:"high",evidenceConfidence:"high",countries:[],topic:"Geopolitics"};
@@ -23,7 +24,9 @@ test("wire selects up to fifty recent reviewed distinct reports and one sentence
 test("homepage wire precedes key global developments and polls its own endpoint each minute",()=>{
  const home=readFileSync(new URL("../app/page.tsx",import.meta.url),"utf8");
  const component=readFileSync(new URL("../components/IntelWire.tsx",import.meta.url),"utf8");
- assert.ok(home.indexOf("<IntelWire ")>=0&&home.indexOf("<IntelWire ")<home.indexOf("<GlobalDevelopments "));
+ const stack=readFileSync(new URL("../components/HomePriorityStack.tsx",import.meta.url),"utf8");
+ assert.match(home,/<HomePriorityStack main=\{.*<GlobalDevelopments .*<IntelWire initialItems=\{wire\}\/>/);
+ assert.ok(stack.indexOf('className="home-wire-slot"')<stack.indexOf('className="home-primary-content"'));
  assert.match(component,/REFRESH_MS=60000,ROTATION_MS=6000/);
  assert.match(component,/fetch\("\/api\/intel-wire"/);
  assert.doesNotMatch(component,/router\.refresh/);
@@ -69,7 +72,8 @@ test("reviewed wire excludes low significance, stale moderate stories and non-ev
  const collector=readFileSync(new URL("../lib/wire-source-service.ts",import.meta.url),"utf8");
  const component=readFileSync(new URL("../components/IntelWire.tsx",import.meta.url),"utf8");
  assert.ok(cron.crons.some(i=>i.path==="/api/news-refresh"&&i.schedule==="*/5 * * * *"));
- assert.match(job,/Promise\.all\(\[newsFeed\(\),breakingPublisherSnapshot\(\)\]\)/);
+ assert.match(job,/Promise\.allSettled\(\[import\([^)]*\)\.then\(m=>m\.newsFeed\(\)\),breakingPublisherSnapshot\(\)\]\)/);
+ assert.match(collector,/if\(!batches\.some\(b=>b\.ok\)\)throw/);
  assert.match(collector,/checkedAt:new Date\(\)\.toISOString\(\),responding:batches\.filter/);
  assert.match(api,/sourceHealth:snapshot\?\.sourceHealth\?\?null/);
  assert.match(component,/sourceHealth\.responding===0/);
@@ -105,4 +109,18 @@ test("distinct numbered notices share an assessment topic but only same-notice r
  const newer={...notice,id:"notice-101-revision",source:"Publisher; UKMTO warning 101-26",url:"https://example.test/notices/101/revision",date:"2026-12-27T19:00:00Z"};
  const separate={...notice,id:"notice-102",source:"UKMTO warning 102-26",url:"https://example.test/notices/102"};
  assert.deepEqual(selectIntelWire([notice,newer,separate],now).map(i=>i.id),["notice-101-revision","notice-102"]);
+});
+
+test("raw wire survives an editorial error, with identical source filtering and original times",async()=>{
+ const leads=Array.from({length:55},(_,n)=>({id:String(n),title:"Government announces national policy "+n,url:"https://example.test/news/"+n,published:new Date(now-60000*(n+1)).toISOString(),dateType:"published",source:"Publisher",sourceType:"media",region:"Global",category:"Geopolitics",wireEligible:true}));
+ const input=[...leads,{...leads[0],id:"reposted",published:new Date(now).toISOString()},{...leads[0],id:"noise",url:"https://example.test/opinion/noise",title:"Opinion: Government announces policy"}];
+ const result=await presentLiveWire(now,input,()=>{throw new Error("Editorial unavailable");});
+ assert.equal(result.editorialAvailable,false);
+ assert.equal(result.items.length,50);
+ assert.equal(result.items[0].date,leads[0].published);
+ assert.ok(result.items.every(item=>item.status==="Verification Pending"));
+ assert.ok(result.items.every(item=>item.id!=="publisher:noise"));
+ const recovered=await presentLiveWire(now,input,()=>publishedIntelWire(now,input));
+ assert.equal(recovered.editorialAvailable,true);
+ assert.deepEqual(recovered.items,publishedIntelWire(now,input));
 });

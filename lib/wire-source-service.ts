@@ -1,7 +1,7 @@
 import {unstable_cache} from "next/cache";
 import {feedSources,mediaFeedSources,parseNews,type NewsItem} from "./feed-parsers";
 import {additionalWireSources} from "./wire-extra-sources";
-import {originalPublisherPublications} from "./intel-wire";
+import {originalPublisherPublications} from "./wire-publisher";
 const rapidSources=[...mediaFeedSources.filter(s=>s.id!=="globalvoices"),...feedSources,...additionalWireSources];
 export type WireSourceHealth={checkedAt:string;responding:number;total:number};
 export type WirePublisherSnapshot={items:NewsItem[];sourceHealth:WireSourceHealth};
@@ -15,6 +15,9 @@ export const breakingPublisherSnapshot=unstable_cache(async():Promise<WirePublis
    return {ok:true,items:parseNews(body,s,Date.now(),true)};
   }catch{return {ok:false,items:[] as NewsItem[]};}
  }));
+ // Reject a total collection outage rather than caching an empty replacement. Next's
+ // stale-while-revalidate cache can retain the last successful snapshot and timestamp.
+ if(!batches.some(b=>b.ok))throw new Error("All Live Wire publisher sources unavailable");
  return {items:originalPublisherPublications(batches.flatMap(b=>b.items)),sourceHealth:{checkedAt:new Date().toISOString(),responding:batches.filter(b=>b.ok).length,total:batches.length}};
 },["oib-breaking-publisher-wire-v8"],{revalidate:60});
 export async function breakingPublisherFeed(){return (await breakingPublisherSnapshot()).items;}
