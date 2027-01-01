@@ -5,7 +5,7 @@ export const significanceLabels:Record<EditorialSignificance,string>={critical:"
 export const evidenceConfidenceLabels:Record<EditorialEvidenceConfidence,string>={confirmed:"Confirmed",high:"High",moderate:"Moderate",low:"Low"};
 const significanceRank:Record<EditorialSignificance,number>={critical:4,high:3,moderate:2,low:1,unassessed:0};
 const confidenceRank:Record<EditorialEvidenceConfidence,number>={confirmed:4,high:3,moderate:2,low:1};
-type PriorityItem={id:string;reviewed:boolean;date:string;significance?:EditorialSignificance;evidenceConfidence?:EditorialEvidenceConfidence;developmentKey?:string;countries:string[];url:string;summary:string;why:string};
+type PriorityItem={id:string;reviewed:boolean;date:string;significance?:EditorialSignificance;evidenceConfidence?:EditorialEvidenceConfidence;developmentKey?:string;editorialLeadUntil?:string;countries:string[];url:string;summary:string;why:string};
 const significanceValue=(i:PriorityItem)=>i.reviewed?significanceRank[i.significance??"unassessed"]??0:0;
 const confidenceValue=(i:PriorityItem)=>i.reviewed&&i.evidenceConfidence?confidenceRank[i.evidenceConfidence]??0:0;
 function compareTier(a:PriorityItem,b:PriorityItem){return significanceValue(b)-significanceValue(a)||confidenceValue(b)-confidenceValue(a);}
@@ -18,7 +18,9 @@ export function selectGlobalDevelopments<T extends PriorityItem>(items:T[],now:n
   if(!eligible.length)break;
   const leading=eligible[0];
   // Geographic diversity can break a tie within the same significance/confidence tier, never demote a stronger tier.
-  const next=eligible.find(i=>compareTier(i,leading)===0&&i.countries.length>0&&i.countries.every(c=>!seenCountries.has(c)))??leading;
+  // A time-limited editorial lead applies only to eligible, critical, high-confidence reporting.
+  const lead=picked.length===0?eligible.find(i=>i.significance==="critical"&&confidenceValue(i)>=3&&!!i.editorialLeadUntil&&Date.parse(i.editorialLeadUntil)>now):undefined;
+  const next=lead??eligible.find(i=>compareTier(i,leading)===0&&i.countries.length>0&&i.countries.every(c=>!seenCountries.has(c)))??leading;
   picked.push(next);seenIds.add(next.id);if(next.developmentKey)seenDevelopments.add(next.developmentKey);next.countries.forEach(c=>seenCountries.add(c));
   candidates.splice(candidates.indexOf(next),1);
  }
