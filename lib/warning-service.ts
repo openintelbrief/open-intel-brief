@@ -1,4 +1,5 @@
 import {unstable_cache} from "next/cache";
+import {collectCivilWarnings} from "./automatic-civil-warnings";
 import {recentCivilWarnings,reviewedCivilWarningNotices} from "./reviewed-civil-warnings";
 import {warningSources,parseCap,activeCap,capCandidates,parseNws,parseGdacs,uniqueWarnings,type WarningSource,type PublicWarning} from "./national-warnings";
 async function getText(url:string,signal:AbortSignal,max=1_500_000){
@@ -20,7 +21,7 @@ async function readSource(s:WarningSource){
  }catch{return {id:s.id,country:s.country,name:s.name,ok:false,partial:false,items:[] as PublicWarning[]};}
 }
 const cachedPublicWarnings=unstable_cache(async()=>{
- const results=await Promise.all(warningSources.map(readSource));return {checkedAt:new Date().toISOString(),refreshSeconds:120,sources:results.map(({items,...s})=>s),items:uniqueWarnings(results.flatMap(r=>r.items))};
-},["oib-national-public-warnings-v3"],{revalidate:120,tags:["oib-public-warnings"]});
-export async function publicWarnings(){const snapshot=await cachedPublicWarnings();return {...snapshot,reportedNotices:recentCivilWarnings(reviewedCivilWarningNotices)};}
+ const [results,civil]=await Promise.all([Promise.all(warningSources.map(readSource)),collectCivilWarnings()]);return {civilSourceHealth:civil.health,automaticNotices:civil.records,checkedAt:new Date().toISOString(),refreshSeconds:120,sources:results.map(({items,...s})=>s),items:uniqueWarnings(results.flatMap(r=>r.items))};
+},["oib-national-public-warnings-v4"],{revalidate:120,tags:["oib-public-warnings"]});
+export async function publicWarnings(){const snapshot=await cachedPublicWarnings();const {automaticNotices,...rest}=snapshot;return {...rest,reportedNotices:recentCivilWarnings([...reviewedCivilWarningNotices,...automaticNotices])};}
 export type WarningPayload=Awaited<ReturnType<typeof publicWarnings>>;
