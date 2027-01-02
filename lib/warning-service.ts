@@ -1,4 +1,5 @@
 import {unstable_cache} from "next/cache";
+import {recentCivilWarnings,reviewedCivilWarningNotices} from "./reviewed-civil-warnings";
 import {warningSources,parseCap,activeCap,capCandidates,parseNws,parseGdacs,uniqueWarnings,type WarningSource,type PublicWarning} from "./national-warnings";
 async function getText(url:string,signal:AbortSignal,max=1_500_000){
  const r=await fetch(url,{signal,cache:"no-store",redirect:"error",headers:{Accept:"application/xml, application/rss+xml, application/atom+xml, application/geo+json, application/json, */*","User-Agent":"OpenIntelBrief/1.0 (public alerts; contact@openintelbrief.com)"}});
@@ -18,7 +19,8 @@ async function readSource(s:WarningSource){
  return {id:s.id,country:s.country,name:s.name,ok:!partial,partial,items:partial?[]:activeCap(valid)};
  }catch{return {id:s.id,country:s.country,name:s.name,ok:false,partial:false,items:[] as PublicWarning[]};}
 }
-export const publicWarnings=unstable_cache(async()=>{
+const cachedPublicWarnings=unstable_cache(async()=>{
  const results=await Promise.all(warningSources.map(readSource));return {checkedAt:new Date().toISOString(),refreshSeconds:120,sources:results.map(({items,...s})=>s),items:uniqueWarnings(results.flatMap(r=>r.items))};
 },["oib-national-public-warnings-v3"],{revalidate:120,tags:["oib-public-warnings"]});
+export async function publicWarnings(){const snapshot=await cachedPublicWarnings();return {...snapshot,reportedNotices:recentCivilWarnings(reviewedCivilWarningNotices)};}
 export type WarningPayload=Awaited<ReturnType<typeof publicWarnings>>;
