@@ -29,7 +29,9 @@ export function wireStatus(i:Pick<BriefItem,"title"|"confidence"|"evidenceConfid
 // This does not promote routine or unverified items into Key Global Developments.
 function reviewedWireEligible(i:BriefItem,now:number,incidentIds:ReadonlySet<string>):boolean{
  const age=now-Date.parse(i.date);
- if(!Number.isFinite(age)||age<0||isWireNonEvent({title:i.title,url:i.url})||!i.reviewed)return false;
+ // Admit individually reviewed, concrete Al Jazeera liveblog developments; continue excluding raw blog/roundup pages.
+ const reviewedLiveblog=i.reviewed&&i.liveWire===true&&/^https:\/\/(?:www\.)?aljazeera\.com\/(?:amp\/)?news\/liveblog\//i.test(i.url)&&isMaterialWireEvent({title:i.title});
+ if(!Number.isFinite(age)||age<0||isWireNonEvent({title:i.title,url:reviewedLiveblog?undefined:i.url})||!i.reviewed)return false;
  if(i.liveWire===true&&!incidentIds.has(i.id)&&age<=RAW_WIRE_WINDOW)return true;
  if(i.significance==="critical"||i.significance==="high")return age<=48*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
  if(i.significance==="moderate")return age<=24*3600000&&(i.evidenceConfidence==="confirmed"||i.evidenceConfidence==="high"||i.evidenceConfidence==="moderate");
