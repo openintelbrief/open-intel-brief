@@ -124,3 +124,40 @@ test("raw wire survives an editorial error, with identical source filtering and 
  assert.equal(recovered.editorialAvailable,true);
  assert.deepEqual(recovered.items,publishedIntelWire(now,input));
 });
+
+test("already verified campaign launch does not reappear as a pending publisher copy",()=>{
+ const when=Date.parse("2027-01-02T03:14:12Z");
+ const titles=[
+  "U.S. and Israel launch new strikes against Iran after monthslong lull",
+  "US and Israel launch strikes on Iran",
+  "The U.S. and Israel have launched new strikes against Iran",
+  "President Trump says US and Israel have launched joint campaign against Iran",
+  "Trump says US and Israel have resumed strikes on Iran",
+  "US, Israel launch strikes on Iran, Trump and Israeli military say"
+ ];
+ const rows=titles.map((title,n)=>({id:"repeat-"+n,title,url:"https://example.test/repeat/"+n,published:new Date(when-(n+1)*60000).toISOString(),dateType:"published",source:"Publisher",sourceType:"media",region:"Global",category:"Military",wireEligible:true}));
+ const newClaims=[
+  "US and Israel launch a new wave of strikes on Iran",
+  "US and Israel consider new strikes on Iran",
+  "US and Israel launch strikes on Iran as officials report casualties",
+  "S. Korea to hold meeting on nationals' safety amid U.S.-Israeli strikes on Iran",
+  "Iran launches strikes on Israel",
+  "US and Israel launch strikes on Iraq"
+ ].map((title,n)=>({...rows[n],id:"new-"+n,title,url:"https://example.test/new/"+n}));
+ const result=publishedIntelWire(when,[...rows,...newClaims]);
+ assert.ok(result.some(i=>i.id==="ir-us-new-strikes-report-20270101"&&i.status==="Verified"));
+ assert.ok(rows.every(r=>!result.some(i=>i.id==="publisher:"+r.id)));
+ assert.ok(newClaims.every(r=>result.some(i=>i.id==="publisher:"+r.id&&i.status==="Verification Pending")));
+});
+
+test("campaign duplicate logic requires a verified reviewed event and a bounded time window",async()=>{
+ const {mergePublisherWire}=await import("../lib/wire-publisher.ts");
+ const when=Date.parse("2027-01-02T03:14:12Z");
+ const reviewed={id:"reviewed-launch",title:"United States and Israel launch strikes against Iran",headline:"United States and Israel launch strikes against Iran",summary:"The event was confirmed.",why:"",watch:"",status:"Verified",confidence:"Confirmed",source:"Official statements",url:"https://example.test/launch",date:new Date(when-3600000).toISOString(),conflictRelated:true};
+ const lead={id:"different-publisher",title:"U.S. and Israel launch new strikes against Iran",url:"https://example.test/newspaper",published:new Date(when-60000).toISOString(),dateType:"published",source:"Publisher",sourceType:"media",region:"Global",category:"Military",wireEligible:true};
+ assert.deepEqual(mergePublisherWire(when,[lead],[reviewed]).map(i=>i.id),["reviewed-launch"]);
+ for(const status of ["Source-reported","Verification Pending"]){
+  assert.ok(mergePublisherWire(when,[lead],[{...reviewed,status}]).some(i=>i.id==="publisher:"+lead.id));
+ }
+ assert.ok(mergePublisherWire(when,[lead],[{...reviewed,date:new Date(when-14*3600000).toISOString()}]).some(i=>i.id==="publisher:"+lead.id));
+});
