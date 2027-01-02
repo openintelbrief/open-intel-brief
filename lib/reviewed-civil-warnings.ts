@@ -10,5 +10,5 @@ export const reviewedCivilWarningNotices:CivilWarningNotice[]=[
 ];
 export function recentCivilWarnings(items:CivilWarningNotice[],now=Date.now(),country?:string){
  const seen=new Set<string>();
- return items.filter(i=>(!country||i.country===country)&&i.status!=="cancelled"&&/^https:\/\//i.test(i.url)&&Number.isFinite(Date.parse(i.reportedAt))&&Number.isFinite(Date.parse(i.reviewedAt))&&Date.parse(i.reportedAt)<=now&&Date.parse(i.reviewedAt)<=now+60_000&&now-Date.parse(i.reportedAt)<CIVIL_NOTICE_WINDOW_MS).sort((a,b)=>b.reportedAt.localeCompare(a.reportedAt)).filter(i=>{const key=i.country+"|"+i.event;if(seen.has(key))return false;seen.add(key);return true;});
+ return items.filter(i=>(!country||i.country===country)&&/^https:\/\//i.test(i.url)&&Number.isFinite(Date.parse(i.reportedAt))&&Number.isFinite(Date.parse(i.reviewedAt))&&Date.parse(i.reportedAt)<=now&&Date.parse(i.reviewedAt)<=now+60_000&&now-Date.parse(i.reportedAt)<CIVIL_NOTICE_WINDOW_MS).sort((a,b)=>b.reportedAt.localeCompare(a.reportedAt)||Number(b.status==="cancelled")-Number(a.status==="cancelled")||Number(b.status==="confirmed-issuance")-Number(a.status==="confirmed-issuance")).filter(i=>{const key=i.country+"|"+i.event;if(seen.has(key))return false;seen.add(key);return i.status!=="cancelled";});
 }
